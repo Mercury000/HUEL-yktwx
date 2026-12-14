@@ -62,10 +62,11 @@ import com.mercury.yktwx.ui.components.*
 import com.mercury.yktwx.ui.nav.AppRoute
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.math.BigDecimal
@@ -284,7 +285,7 @@ fun BillPage(
                                 if (!state.statsVisible) Box {
                                     IconButton(onClick = { showFilter = true },
                                         modifier = Modifier.testTag("bill-filter-button")) {
-                                        Icon(MiuixIcons.Filter, "筛选账单", Modifier.size(19.dp),
+                                        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Filter), "筛选账单", Modifier.size(19.dp),
                                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                     }
                                     if (state.activeFilterCount > 0) Badge(
@@ -396,7 +397,7 @@ fun BillPage(
                                                                 colors = TextFieldDefaults.textFieldColors(),
                                                                 leadingIcon = {
                                                                     Icon(
-                                                                        MiuixIcons.Search, contentDescription = null,
+                                                                        rememberSymbolPainter(MiuixIcons.Symbol.Search), contentDescription = null,
                                                                         modifier = Modifier.padding(start = 14.dp, end = 10.dp).size(17.dp),
                                                                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                                                     )
@@ -421,7 +422,7 @@ fun BillPage(
                                                                     submitSearch("")
                                                                     onSearchConfirmed(true)
                                                                 }, modifier = Modifier.align(Alignment.CenterEnd)) {
-                                                                    Icon(MiuixIcons.Clear, contentDescription = "清除搜索",
+                                                                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.Clear), contentDescription = "清除搜索",
                                                                         modifier = Modifier.size(17.dp),
                                                                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                                                 }
@@ -581,7 +582,7 @@ private fun BillSummaryCard(state: BillUiState) {
 @Composable
 private fun BillRow(record: BillRecord, route: AppRoute.BillDetail, corners: NavTransitionCorners, onClick: () -> Unit) {
     ActionSurface(onClick = onClick, shape = RectangleShape,
-        modifier = Modifier.fillMaxWidth().testTag("bill-record").navTransitionSource(route,
+        modifier = Modifier.fillMaxWidth().testTag("bill-record").appNavTransitionSource(route,
             cornerRadius = 0.dp, containerColor = MiuixTheme.colorScheme.surfaceContainer, corners = corners,
             sourceKey = "bill-${record.stableId}")) {
         Row(

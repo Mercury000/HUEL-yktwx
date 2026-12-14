@@ -66,7 +66,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -76,10 +75,10 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 
 // ---------------------------------------------------------------------------
@@ -130,10 +129,7 @@ internal fun AboutPage(
     val darkMode = isSystemInDarkTheme()
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = if (isRuntimeShaderSupported()) {
-        rememberLayerBackdrop {
-            drawRect(surface)
-            drawContent()
-        }
+        rememberLayerBackdrop(backgroundColor = surface)
     } else {
         null
     }
@@ -280,7 +276,7 @@ internal fun AboutPage(
                                 ArrowPreference(
                                     title = stringResource(R.string.about_references),
                                     onClick = onOpenReferences,
-                                    modifier = Modifier.navTransitionSource(AppRoute.References,
+                                    modifier = Modifier.appNavTransitionSource(AppRoute.References,
                                         containerColor = MiuixTheme.colorScheme.surfaceContainer,
                                         corners = NavTransitionCorners(0.dp, 0.dp, CardDefaults.CornerRadius, CardDefaults.CornerRadius),
                                         sourceKey = "about-references"),

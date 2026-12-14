@@ -46,8 +46,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Authentication is a separate screen, not one page of the main tab pager. */
@@ -176,7 +177,7 @@ internal fun LoginForm(state: PaymentUiState, onLogin: (String, String) -> Unit,
             keyboardActions = KeyboardActions(onDone = { submit() }),
             trailingIcon = {
                 IconButton(onClick = { visible = !visible }, enabled = !state.busy, modifier = Modifier.size(48.dp)) {
-                    Icon(if (visible) MiuixIcons.Hide else MiuixIcons.Show,
+                    Icon(rememberSymbolPainter(if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                         contentDescription = if (visible) "隐藏密码" else "显示密码",
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions)
                 }

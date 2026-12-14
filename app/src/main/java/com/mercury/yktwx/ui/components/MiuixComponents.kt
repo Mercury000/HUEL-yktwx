@@ -19,7 +19,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 // Section header with custom SmallTitle margins (4dp above, 18h/8v inside),
@@ -45,7 +46,7 @@ internal fun InlineError(
         .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(MiuixIcons.Info, null, Modifier.size(18.dp), tint = if (isSystemInDarkTheme())
+        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Info), null, Modifier.size(18.dp), tint = if (isSystemInDarkTheme())
             MiuixTheme.colorScheme.onErrorContainer else MiuixTheme.colorScheme.error)
         Text(if (preserveMessage) message else FeedbackText.inline(message), Modifier.weight(1f), fontSize = 13.sp, lineHeight = 18.sp,
             maxLines = if (preserveMessage) Int.MAX_VALUE else maxLines,

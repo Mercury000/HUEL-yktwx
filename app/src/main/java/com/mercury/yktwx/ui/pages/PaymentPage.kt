@@ -52,8 +52,9 @@ import com.mercury.yktwx.ui.components.*
 import com.mercury.yktwx.ui.ThemeSettings
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Scan
+import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 
@@ -172,7 +173,7 @@ fun PaymentPage(state: PaymentUiState, settings: ThemeSettings, bottomPadding: D
                     if (showScanAction) IconButton(onClick = { if (isActive && scanEnabled) { enlarged = null; onScan() } },
                         modifier = Modifier.padding(end = 16.dp).testTag("payment-scan-button")
                             .semantics { if (!enabled) disabled() }, enabled = enabled) {
-                        Icon(MiuixIcons.Scan, "扫一扫", Modifier.size(24.dp),
+                        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Scan), "扫一扫", Modifier.size(24.dp),
                             tint = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSurface)
                     }
                 }

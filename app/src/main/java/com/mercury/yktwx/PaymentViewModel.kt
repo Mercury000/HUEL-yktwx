@@ -343,8 +343,15 @@ class PaymentViewModel internal constructor(private val repository: AccountRepos
     /** Re-evaluate what the current page still needs; a finished request may have satisfied it. */
     private fun resumeRead() {
         if (!foreground || !readPageVisible || environment.online == false) return
-        if (paymentDisplayVisible() && (resumeNeedsRefresh || mutable.value.code == null || balancePending())) refresh(trigger = ReadTrigger.Visible)
-        else if (accountPageVisible) refreshAccount(trigger = ReadTrigger.Visible)
+        if (paymentDisplayVisible()) {
+            if (UiPreview.enabled && preview) {
+                if (!mutable.value.needsLogin && !mutable.value.restoringLogin && mutable.value.code == null) {
+                    mutable.value = PreviewData.paymentState(previewLost)
+                }
+            } else if (resumeNeedsRefresh || mutable.value.code == null || balancePending()) {
+                refresh(trigger = ReadTrigger.Visible)
+            }
+        } else if (accountPageVisible) refreshAccount(trigger = ReadTrigger.Visible)
     }
 
     /** Compatibility wrapper for callers that publish the eligibility bit directly. */
@@ -497,6 +504,10 @@ class PaymentViewModel internal constructor(private val repository: AccountRepos
     private fun resumePaymentDisplay() {
         val old = mutable.value
         if (!old.needsLogin && !old.restoringLogin) {
+            if (UiPreview.enabled && preview) {
+                if (old.code == null) mutable.value = PreviewData.paymentState(previewLost)
+                return
+            }
             val remaining = codeExpiresAt - SystemClock.elapsedRealtime()
             if (!resumeNeedsRefresh && old.code != null && old.problem == null && !old.busy && remaining > 0) {
                 startTicker(requestVersion)

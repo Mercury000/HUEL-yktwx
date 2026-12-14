@@ -21,10 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -150,7 +151,7 @@ internal fun DashboardLink(text: String, onClick: () -> Unit, modifier: Modifier
             if (leading != null) Icon(leading, null, Modifier.size(16.dp), tint = color)
             Text(text, modifier = if (trailingArrowAtEnd) Modifier.weight(1f) else Modifier,
                 fontSize = 12.sp, color = if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface)
-            if (arrow) Icon(MiuixIcons.ChevronForward, null, Modifier.size(13.dp), tint = if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface)
+            if (arrow) Icon(rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward), null, Modifier.size(13.dp), tint = if (enabled) color else MiuixTheme.colorScheme.disabledOnSurface)
         }
     }
 }
@@ -168,7 +169,7 @@ internal fun RemovableCondition(label: String, onRemove: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             UpdatedText(label, Modifier.widthIn(max = 240.dp), numeric = false, fontSize = 12.sp,
                 color = contentColor)
-            Icon(MiuixIcons.Clear, null, Modifier.size(14.dp), tint = contentColor)
+            Icon(rememberSymbolPainter(MiuixIcons.Symbol.Clear), null, Modifier.size(14.dp), tint = contentColor)
         }
     }
 }
@@ -179,7 +180,7 @@ internal fun VisibilityToggle(visible: Boolean, subject: String, onClick: () -> 
     enabled: Boolean = true) {
     ActionSurface(onClick = onClick, enabled = enabled, modifier = modifier.size(24.dp), shape = CircleShape) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(if (visible) MiuixIcons.Hide else MiuixIcons.Show,
+            Icon(rememberSymbolPainter(if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                 contentDescription = if (visible) "隐藏$subject" else "显示$subject",
                 modifier = Modifier.size(16.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }

@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mercury.yktwx.data.UsageNotice
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun noticeParagraph(text: String) = buildAnnotatedString {
@@ -59,11 +58,10 @@ internal fun UsageNoticeSheet(show: Boolean, onDismiss: () -> Unit, onAgree: (()
     val session = rememberOverlaySession(show)
     val currentAgree by rememberUpdatedState(onAgree)
     val scroll = key(session) { rememberLazyListState() }
-    val blurRampPx = with(LocalDensity.current) { GlassBottomSheetDefaults.ProgressiveBlurRampDistance.toPx() }
     AppScrollableBottomSheet(show = show, startAction = { SheetTitle(UsageNotice.Title) },
         onDismissRequest = { if (!saving) onDismiss() },
         allowDismiss = !saving, scrollOffset = {
-            if (scroll.firstVisibleItemIndex == 0) scroll.firstVisibleItemScrollOffset.toFloat() else blurRampPx
+            if (scroll.firstVisibleItemIndex == 0) scroll.firstVisibleItemScrollOffset.toFloat() else 1f
         }) { headerPadding ->
         key(session) {
             val readToEnd by rememberUsageNoticeReadToEnd(scroll)

@@ -30,7 +30,13 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.*
+import top.yukonga.miuix.kmp.icon.symbol.AddCircle
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Promotions
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Store
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -141,12 +147,17 @@ internal fun List<BillRecord>.groupByDay(): List<BillDayGroup> {
     return groups.map { BillDayGroup(it.key, it.value) }
 }
 
+private val billRechargeIcon = MiuixIcons.Symbol.AddCircle.toImageVector()
+private val billRefundIcon = MiuixIcons.Symbol.Refresh.toImageVector()
+private val billSubsidyIcon = MiuixIcons.Symbol.Promotions.toImageVector()
+private val billConsumeIcon = MiuixIcons.Symbol.Store.toImageVector()
+
 private fun billIcon(icon: String): ImageVector = when (icon) {
-    "recharge" -> MiuixIcons.AddCircle
-    "refund" -> MiuixIcons.Refresh
+    "recharge" -> billRechargeIcon
+    "refund" -> billRefundIcon
     "qrCode-payment" -> AppIcons.PaymentQrCode
-    "subsidy" -> MiuixIcons.Promotions
-    "consume" -> MiuixIcons.Store
+    "subsidy" -> billSubsidyIcon
+    "consume" -> billConsumeIcon
     else -> AppIcons.CampusCard
 }
 
@@ -601,7 +612,7 @@ internal fun BillEmptyCard(title: String, message: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(MiuixIcons.ListView, contentDescription = null, modifier = Modifier.size(36.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Icon(rememberSymbolPainter(MiuixIcons.Symbol.ListView), contentDescription = null, modifier = Modifier.size(36.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
             Text(message, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, textAlign = TextAlign.Center)
         }

@@ -54,10 +54,7 @@ internal fun BarBlurHost(
     val surfaceColor = MiuixTheme.colorScheme.surface
     val glass = LocalGlassStyle.current
     val backdrop = if ((bottomBarBlurEnabled || topBarBlurEnabled || glass) && isRuntimeShaderSupported()) {
-        rememberLayerBackdrop {
-            drawRect(surfaceColor)
-            drawContent()
-        }
+        rememberLayerBackdrop(backgroundColor = surfaceColor)
     } else {
         null
     }

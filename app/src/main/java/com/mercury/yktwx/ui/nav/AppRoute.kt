@@ -9,6 +9,7 @@ import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 @Serializable
 internal sealed interface AppRoute : NavKey {
@@ -47,19 +48,24 @@ internal fun NavEntryBuilder.appEntries(
     lifeTransition: NavTransition,
     content: @Composable (AppRoute) -> Unit,
 ) {
-    entry<AppRoute.Main>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.Profile>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.Account>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.About>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.Settings>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.HellobikeAccount>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.Theme>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.References>(swipeDismiss = swipe, content = content)
-    entry<AppRoute.BillDetail>(swipeDismiss = swipe, content = content)
+    val hostedContent: @Composable (AppRoute) -> Unit = { route ->
+        CompositionLocalProvider(LocalInNavDisplay provides true) {
+            content(route)
+        }
+    }
+    entry<AppRoute.Main>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.Profile>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.Account>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.About>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.Settings>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.HellobikeAccount>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.Theme>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.References>(swipeDismiss = swipe, content = hostedContent)
+    entry<AppRoute.BillDetail>(swipeDismiss = swipe, content = hostedContent)
     entry<AppRoute.LifeDevice>(
         contentKey = { "life-device" },
         transition = lifeTransition,
         swipeDismiss = swipe,
-        content = content,
+        content = hostedContent,
     )
 }

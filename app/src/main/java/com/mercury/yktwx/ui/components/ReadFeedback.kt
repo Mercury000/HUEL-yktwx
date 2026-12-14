@@ -29,7 +29,8 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Message and category travel together, including retained animation and retry snapshots. */
@@ -302,7 +303,7 @@ internal fun ReadUnavailable(error: ReadError, modifier: Modifier = Modifier, pu
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(48.dp).background(if (dark) MiuixTheme.colorScheme.errorContainer else MiuixTheme.colorScheme.error.copy(alpha = .06f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center) {
-            Icon(MiuixIcons.Info, null, Modifier.size(26.dp), tint = if (dark) MiuixTheme.colorScheme.onErrorContainer else MiuixTheme.colorScheme.error)
+            Icon(rememberSymbolPainter(MiuixIcons.Symbol.Info), null, Modifier.size(26.dp), tint = if (dark) MiuixTheme.colorScheme.onErrorContainer else MiuixTheme.colorScheme.error)
         }
         Spacer(Modifier.height(16.dp))
         Text(if (pullToRefresh) FeedbackText.read(error) else FeedbackText.inline(error.message),

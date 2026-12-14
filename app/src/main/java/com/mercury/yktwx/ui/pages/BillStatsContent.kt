@@ -20,8 +20,8 @@ import com.mercury.yktwx.data.BillDateMode
 import com.mercury.yktwx.data.BillRecord
 import com.mercury.yktwx.ui.components.*
 import com.mercury.yktwx.ui.nav.AppRoute
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -174,7 +174,7 @@ private fun StatsRanking(ranking: List<BillRecord>, onOpenDetail: (BillRecord) -
                 val route = detailRoute?.invoke(record)
                 val bottomCorner = if (index == ranking.lastIndex) CardDefaults.CornerRadius else 0.dp
                 ActionSurface(onClick = { onOpenDetail(record) }, shape = RectangleShape,
-                    modifier = Modifier.fillMaxWidth().then(if (route != null) Modifier.navTransitionSource(route,
+                    modifier = Modifier.fillMaxWidth().then(if (route != null) Modifier.appNavTransitionSource(route,
                         cornerRadius = 0.dp, containerColor = MiuixTheme.colorScheme.surfaceContainer,
                         corners = NavTransitionCorners(0.dp, 0.dp, bottomCorner, bottomCorner),
                         sourceKey = "bill-ranking-${record.stableId}") else Modifier)) {

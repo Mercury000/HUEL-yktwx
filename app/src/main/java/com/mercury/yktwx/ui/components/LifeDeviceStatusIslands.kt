@@ -41,10 +41,10 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.foundation.shape.CornerSize
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.nav.core.NavKey
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** The B design: one light island per device, floating above the payment page's navigation. */
@@ -214,7 +214,7 @@ private fun StatusIsland(entry: LifeDeviceStatusEntry, enabled: Boolean, width: 
     Surface(Modifier.width(width).testTag("life-session-${entry.sessionId}")
         .shadow(4.dp, CircleShape, ambientColor = Color(0xFF2B4161).copy(alpha = .08f),
             spotColor = Color(0xFF2B4161).copy(alpha = .08f)).then(material)
-            .then(if (entry.route != null) Modifier.navTransitionSource(entry.route,
+            .then(if (entry.route != null) Modifier.appNavTransitionSource(entry.route,
                 cornerRadius = 0.dp, containerColor = surface, shape = CircleShape,
                 sourceKey = "life-session-${entry.sessionId}") else Modifier),
         shape = CircleShape, color = Color.Transparent, border = BorderStroke(.5.dp, border), contentColor = ink) {

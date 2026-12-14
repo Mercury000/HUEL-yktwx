@@ -3,15 +3,46 @@ package com.mercury.yktwx.ui.nav
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navDirectionalTransition
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal val LocalInNavDisplay = staticCompositionLocalOf { false }
+
+@Composable
+internal fun Modifier.appNavTransitionSource(
+    route: NavKey,
+    cornerRadius: Dp = 16.dp,
+    containerColor: Color = Color.Unspecified,
+    corners: NavTransitionCorners = NavTransitionCorners(cornerRadius),
+    shape: Shape? = null,
+    sourceKey: String? = null,
+): Modifier = if (LocalInNavDisplay.current) {
+    navTransitionSource(
+        route = route,
+        cornerRadius = cornerRadius,
+        containerColor = containerColor,
+        corners = corners,
+        shape = shape,
+        sourceKey = sourceKey,
+    )
+} else {
+    this
+}
 
 internal fun miuixNavigationTransition(style: Int): NavTransition =
     when (style) {

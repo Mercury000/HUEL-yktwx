@@ -18,10 +18,10 @@ import com.mercury.yktwx.ui.ThemeSettings
 import com.mercury.yktwx.ui.components.*
 import com.mercury.yktwx.ui.nav.AppRoute
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -68,7 +68,7 @@ internal fun AppSettingsContent(
         item {
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 ArrowPreference(title = stringResource(R.string.theme_title), onClick = onTheme,
-                    modifier = Modifier.navTransitionSource(AppRoute.Theme,
+                    modifier = Modifier.appNavTransitionSource(AppRoute.Theme,
                         containerColor = MiuixTheme.colorScheme.surfaceContainer,
                         corners = NavTransitionCorners(CardDefaults.CornerRadius, CardDefaults.CornerRadius, 0.dp, 0.dp),
                         sourceKey = "settings-theme"))

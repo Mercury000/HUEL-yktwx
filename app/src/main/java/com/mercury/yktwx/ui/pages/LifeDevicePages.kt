@@ -52,7 +52,8 @@ import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Both feature entries use this account drawer; closing it leaves the account disconnected. */
@@ -204,9 +205,10 @@ internal fun LifeScannerPage(state: LifeDevicesUiState, active: Boolean,
     // hole where it sits. Sample a local opaque layer for the scanner sheets instead, using
     // the same surface color as the home page in both light and dark mode.
     val sheetSurface = MiuixTheme.colorScheme.surface
-    val sheetBackdrop = rememberLayerBackdrop { drawRect(sheetSurface) }
+    val sheetBackdrop = rememberLayerBackdrop(onDrawUnderlay = { drawRect(sheetSurface) })
     CompositionLocalProvider(LocalAppearanceBackdrop provides sheetBackdrop) {
-        Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.matchParentSize().layerBackdrop(sheetBackdrop))
             // Scanning has its own full-screen composition; it never instantiates the generic page shell.
             LifeScannerShell(
                 topBar = {
@@ -215,7 +217,9 @@ internal fun LifeScannerPage(state: LifeDevicesUiState, active: Boolean,
                             modifier = Modifier.testTag("life-device-top-bar"), navigationIcon = {
                                 IconButton(onClick = onBack) { AppBackIcon("返回", tint = Color.White) }
                             }, actions = {
-                                IconButton(onClick = { help = true }) { Icon(MiuixIcons.Info, "帮助", tint = Color.White) }
+                                IconButton(onClick = { help = true }) {
+                                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.Info), "帮助", tint = Color.White)
+                                }
                             })
                     }
                 },
@@ -272,7 +276,7 @@ internal fun LifeDeviceShell(title: String, settings: ThemeSettings, scrollBehav
             }
             val actions: @Composable RowScope.() -> Unit = {
                 if (showHelp) IconButton(onClick = onHelp) {
-                    Icon(MiuixIcons.Info, "帮助", tint = ink)
+                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.Info), "帮助", tint = ink)
                 }
             }
             BlurredBar(topGradient = true) {

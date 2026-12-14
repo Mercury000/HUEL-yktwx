@@ -7,37 +7,40 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.BankCards
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.glass.Flashlight
-import top.yukonga.miuix.kmp.icon.glass.Keyboard
-import top.yukonga.miuix.kmp.icon.glass.WiFi
+import top.yukonga.miuix.kmp.icon.symbol.BankCards
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Flashlight
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Wlan
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 object AppIcons {
-    // Measured artwork bounds in a 24-unit box keep official and custom glyphs balanced.
-    val CampusCard = MiuixIcons.BankCards.fitGlyph(2f, 4.25f, 20f, 15.5f)
-    val QueryPassword = MiuixIcons.Lock.fitGlyph(4.05f, 2f, 15.9f, 20f)
-    val Settings = MiuixIcons.Settings.fitGlyph(2.85f, 2.05f, 18.3f, 19.9f)
-    val Info = MiuixIcons.Info.fitGlyph(2f, 2f, 20f, 20f)
-    val Check = MiuixIcons.Ok.fitGlyph(2.025f, 3.35f, 19.95f, 17.275f)
-    val Close = MiuixIcons.Close.fitGlyph(3.125f, 3f, 17.75f, 17.75f, extent = 16f)
-    val DateDropdown = MiuixIcons.ChevronForward.fitGlyph(6.475f, 2f, 11.05f, 20f,
-        extent = 16f, rotation = 90f)
-    val Keyboard = MiuixIcons.Glass.Keyboard.fitGlyph(1.9f, 4.05f, 20.2f, 15.9f)
-    val Flashlight = MiuixIcons.Glass.Flashlight.fitGlyph(6.275f, 1.775f, 11.45f, 20.45f)
-    val Network = MiuixIcons.Glass.WiFi.fitGlyph(1.725f, 4.6f, 20.55f, 14.8f)
+    // Analytical outline bounds keep official variable symbols and custom glyphs balanced.
+    val CampusCard = MiuixIcons.Symbol.BankCards.fitGlyph()
+    val QueryPassword = MiuixIcons.Symbol.Lock.fitGlyph()
+    val Settings = MiuixIcons.Symbol.Settings.fitGlyph()
+    val Info = MiuixIcons.Symbol.Info.fitGlyph()
+    val Check = MiuixIcons.Symbol.Ok.fitGlyph()
+    val Close = MiuixIcons.Symbol.Close1.fitGlyph(extent = 16f)
+    val DateDropdown = MiuixIcons.Symbol.ChevronForward.fitGlyph(extent = 16f, rotation = 90f)
+    val Keyboard = MiuixIcons.Symbol.Keyboard.fitGlyph()
+    val Flashlight = MiuixIcons.Symbol.Flashlight.fitGlyph()
+    val Network = MiuixIcons.Symbol.Wlan.fitGlyph()
 
     val PaymentQrCode = ImageVector.Builder("PaymentQrCode", 24.dp, 24.dp, 24f, 24f).apply {
         // Dense QR artwork needs more inset than the surrounding navigation icons.
@@ -129,16 +132,71 @@ private fun businessIcon(name: String, left: Float, top: Float, width: Float, he
 }
 
 /** Preserve official artwork while matching its visible extent to the business glyphs. */
-private fun ImageVector.fitGlyph(left: Float, top: Float, width: Float, height: Float,
-    extent: Float = 18f, rotation: Float = 0f): ImageVector {
-    val source = this
+private fun VariableSymbol.fitGlyph(extent: Float = 18f, rotation: Float = 0f): ImageVector {
+    val source = toImageVector()
+    var minX = Float.POSITIVE_INFINITY
+    var minY = Float.POSITIVE_INFINITY
+    var maxX = Float.NEGATIVE_INFINITY
+    var maxY = Float.NEGATIVE_INFINITY
+    fun include(x: Float, y: Float) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+    }
+    fun includeQuadAxis(p0: Float, p1: Float, p2: Float, onExtremum: (Float) -> Unit) {
+        val denom = p0 - 2f * p1 + p2
+        if (abs(denom) <= 1e-5f) return
+        val t = (p0 - p1) / denom
+        if (t > 0f && t < 1f) {
+            val u = 1f - t
+            onExtremum(u * u * p0 + 2f * u * t * p1 + t * t * p2)
+        }
+    }
+    fun measureGroup(group: VectorGroup) {
+        for (child in group) when (child) {
+            is VectorGroup -> measureGroup(child)
+            is VectorPath -> {
+                var startX = 0f
+                var startY = 0f
+                var curX = 0f
+                var curY = 0f
+                for (node in child.pathData) when (node) {
+                    is PathNode.MoveTo -> {
+                        startX = node.x; startY = node.y
+                        curX = node.x; curY = node.y
+                        include(curX, curY)
+                    }
+                    is PathNode.LineTo -> {
+                        curX = node.x; curY = node.y
+                        include(curX, curY)
+                    }
+                    is PathNode.QuadTo -> {
+                        include(node.x2, node.y2)
+                        includeQuadAxis(curX, node.x1, node.x2) { include(it, node.y2) }
+                        includeQuadAxis(curY, node.y1, node.y2) { include(node.x2, it) }
+                        curX = node.x2; curY = node.y2
+                    }
+                    PathNode.Close -> {
+                        curX = startX; curY = startY
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+    measureGroup(source.root)
+    val width = if (minX <= maxX) (maxX - minX).coerceAtLeast(1f) else source.viewportWidth
+    val height = if (minY <= maxY) (maxY - minY).coerceAtLeast(1f) else source.viewportHeight
+    val centerX = if (minX <= maxX) (minX + maxX) * 0.5f else source.viewportWidth * 0.5f
+    val centerY = if (minY <= maxY) (minY + maxY) * 0.5f else source.viewportHeight * 0.5f
     val scale = extent / maxOf(width, height)
     return ImageVector.Builder("$name.Business", 24.dp, 24.dp, 24f, 24f,
-        tintColor = tintColor, tintBlendMode = tintBlendMode, autoMirror = autoMirror).apply {
+        tintColor = source.tintColor, tintBlendMode = source.tintBlendMode, autoMirror = source.autoMirror).apply {
         group(rotate = rotation, pivotX = 12f, pivotY = 12f) {
-            group(scaleX = scale * 24f / source.viewportWidth, scaleY = scale * 24f / source.viewportHeight,
-                translationX = 12f - (left + width / 2f) * scale,
-                translationY = 12f - (top + height / 2f) * scale) {
+            group(scaleX = scale, scaleY = scale,
+                translationX = 12f - centerX * scale,
+                translationY = 12f - centerY * scale) {
                 copyGroup(source.root)
             }
         }

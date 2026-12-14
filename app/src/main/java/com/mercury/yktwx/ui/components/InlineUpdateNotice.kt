@@ -18,7 +18,8 @@ import com.mercury.yktwx.R
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** A passive, scrollable update hint. The small close glyph has its own full touch target. */
@@ -38,7 +39,7 @@ internal fun InlineUpdateNotice(state: AppUpdateUiState, onOpen: () -> Unit, onD
                 modifier = Modifier.weight(1f).testTag("app-update-notice"), feedbackColor = accent) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(MiuixIcons.Refresh, null, Modifier.size(18.dp), tint = accent)
+                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.Refresh), null, Modifier.size(18.dp), tint = accent)
                     Text(stringResource(R.string.update_found, release?.versionName.orEmpty()),
                         Modifier.weight(1f), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, color = foreground)

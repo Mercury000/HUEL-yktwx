@@ -48,8 +48,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Scan
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Scan
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -273,7 +274,7 @@ internal fun SetupBookend(complete: Boolean, saving: Boolean = false, error: Str
                     val position = it.positionInRoot()
                     onStartBounds(Rect(position, position + Offset(it.size.width.toFloat(), it.size.height.toFloat())))
                 }.oobeButtonEntrance(complete), cornerRadius = 35.dp, backgroundColor = Color.White.copy(alpha = .72f)) {
-                    Icon(MiuixIcons.ChevronForward, "开始设置", Modifier.size(28.dp), tint = Color(0xFF191348))
+                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward), "开始设置", Modifier.size(28.dp), tint = Color(0xFF191348))
                 }
                 Spacer(Modifier.weight(2f))
             }
@@ -319,7 +320,7 @@ private fun SetupAppearancePreview(settings: ThemeSettings) {
                         BlurredBar(topGradient = true) {
                             AppSmallTopAppBar(title = "", color = Color.Transparent, defaultWindowInsetsPadding = false, actions = {
                                 AppIconButton(onClick = {}, modifier = Modifier.padding(end = 8.dp)) {
-                                    Icon(MiuixIcons.Scan, "扫一扫", Modifier.size(24.dp), tint = colors.onSurface)
+                                    Icon(rememberSymbolPainter(MiuixIcons.Symbol.Scan), "扫一扫", Modifier.size(24.dp), tint = colors.onSurface)
                                 }
                             })
                         }

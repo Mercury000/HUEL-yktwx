@@ -53,19 +53,17 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.icon.glass.Scan as GlassScan
-import top.yukonga.miuix.kmp.icon.glass.GridView as GlassGridView
-import top.yukonga.miuix.kmp.icon.glass.Contacts as GlassContacts
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Scan
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Scan
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val mainNavigationIcons = listOf(AppIcons.PaymentQrCode, MiuixIcons.GridView, AppIcons.Bill, MiuixIcons.Contacts)
-private val glassNavigationIcons = listOf(AppIcons.PaymentQrCode, MiuixIcons.Glass.GlassGridView,
-    AppIcons.Bill, MiuixIcons.Glass.GlassContacts)
+private val mainNavigationIcons = listOf(AppIcons.PaymentQrCode, MiuixIcons.Symbol.GridView.toImageVector(),
+    AppIcons.Bill, MiuixIcons.Symbol.Contacts.toImageVector())
 private val mainNavigationLabels = listOf("付款", "大厅", "账单", "我的")
 
 @Composable
@@ -119,7 +117,7 @@ internal fun MainNavigationHost(settings: ThemeSettings, selected: Int, onSelect
     val glass = layout == MainNavigationLayout.GlassRail
     val surface = MiuixTheme.colorScheme.surface
     val backdrop = if (glass && settings.blurBottomBar.value && isRuntimeShaderSupported()) {
-        rememberLayerBackdrop { drawRect(surface); drawContent() }
+        rememberLayerBackdrop(backgroundColor = surface)
     } else null
     val titleAlpha: () -> Float = remember(glass, state) { if (glass) ({ state.progress }) else ({ 1f }) }
     val startInset: () -> Dp = remember(glass, state) {
@@ -138,7 +136,7 @@ internal fun MainNavigationHost(settings: ThemeSettings, selected: Int, onSelect
                 Box(Modifier.fillMaxSize().background(surface)
                     .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) { content() }
                 if (glass) {
-                    GlassNavigationRail(items = glassNavigationIcons.mapIndexed { index, icon ->
+                    GlassNavigationRail(items = mainNavigationIcons.mapIndexed { index, icon ->
                         GlassNavigationItem(icon, label = mainNavigationLabels[index])
                     }, selectedIndex = selected, onSelect = onSelected, backdrop = backdrop, state = state,
                         defaultWindowInsetsPadding = false,
@@ -217,15 +215,16 @@ private fun BottomNavigation(settings: ThemeSettings, selected: Int, onSelected:
     val blur = settings.blurBottomBar.value
     val style = settings.floatingBottomBarStyle.value
     val backdrop = if (blur) LocalBarBlurBackdrop.current else null
-    val navigationBottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+    val navigationBottom = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+        .union(WindowInsets.captionBar).only(WindowInsetsSides.Bottom)
         .asPaddingValues().calculateBottomPadding()
-    val bottomMargin = if (navigationBottom == 0.dp) 32.dp else 16.dp + navigationBottom
+    val bottomMargin = maxOf(24.dp, navigationBottom)
     val scanAction: (@Composable () -> Unit)? = onScan?.takeIf { selected == 0 }?.let { action -> {
         FloatingScanAction(style, scanEnabled, action, backdrop)
     } }
     Box(Modifier.fillMaxWidth().testTag("main-bottom-navigation")) {
         if (floating && settings.floatingBottomBarStyle.value == 2) {
-            GlassNavigationBar(items = glassNavigationIcons.mapIndexed { index, icon ->
+            GlassNavigationBar(items = mainNavigationIcons.mapIndexed { index, icon ->
                 GlassNavigationItem(icon, label = mainNavigationLabels[index])
             }, selectedIndex = selected, onSelect = onSelected, backdrop = backdrop,
                 trailingAction = scanAction,
@@ -282,18 +281,19 @@ private fun BottomNavigation(settings: ThemeSettings, selected: Int, onSelected:
 private fun FloatingScanAction(style: Int, enabled: Boolean, onScan: () -> Unit,
     backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop?) {
     val tag = Modifier.testTag("main-floating-scan")
+    val scanPainter = rememberSymbolPainter(MiuixIcons.Symbol.Scan)
     when (style) {
         2 -> GlassIconButton(onClick = { if (enabled) onScan() }, backdrop = backdrop,
             size = GlassNavigationBarDefaults.Height,
             shadow = GlassShadows.Float,
             modifier = tag.semantics { role = Role.Button; if (!enabled) disabled() }
                 .graphicsLayer { alpha = if (enabled) 1f else .38f }) {
-            Icon(MiuixIcons.Glass.GlassScan, "扫一扫", Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
+            Icon(scanPainter, "扫一扫", Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
         }
         1 -> ActionSurface(onClick = onScan, enabled = enabled, shape = CircleShape,
             modifier = tag.size(64.dp).iosNavigationSurface(backdrop), color = Color.Transparent) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(MiuixIcons.Scan, "扫一扫", Modifier.size(22.dp),
+                Icon(scanPainter, "扫一扫", Modifier.size(22.dp),
                     tint = MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .38f))
             }
         }
@@ -302,7 +302,7 @@ private fun FloatingScanAction(style: Int, enabled: Boolean, onScan: () -> Unit,
                 Shadow(radius = 10.dp, color = Color.Black, alpha = .2f))
                 .barBlurBackground(CircleShape, backgroundColor = floatingBarColor()),
             backgroundColor = Color.Transparent) {
-            Icon(MiuixIcons.Scan, "扫一扫", Modifier.size(FloatingNavigationBarDefaults.IconSize))
+            Icon(scanPainter, "扫一扫", Modifier.size(FloatingNavigationBarDefaults.IconSize))
         }
     }
 }

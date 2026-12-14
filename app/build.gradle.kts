@@ -183,11 +183,10 @@ dependencies {
     implementation(files("libs/unionpay-sdk-mini-3.5.16.jar"))
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.blur)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.glass)
-    implementation(libs.miuix.glass.icons)
     implementation(libs.miuix.material)
     implementation(libs.aboutlibraries.core)
     testImplementation(libs.robolectric)
@@ -214,6 +213,15 @@ aboutLibraries {
 }
 
 hilt { enableAggregatingTask = true }
+
+val kotlinMetadataVersion = libs.versions.kotlin.get()
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(kotlinMetadataVersion)
+        }
+    }
+}
 
 baselineProfile {
     mergeIntoMain = true

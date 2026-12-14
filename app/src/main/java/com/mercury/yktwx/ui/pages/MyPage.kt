@@ -40,10 +40,12 @@ import com.mercury.yktwx.data.*
 import com.mercury.yktwx.ui.ThemeSettings
 import com.mercury.yktwx.ui.components.*
 import com.mercury.yktwx.ui.nav.AppRoute
+import com.mercury.yktwx.ui.nav.appNavTransitionSource
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.*
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -129,7 +131,7 @@ internal fun MyPage(
                                 ActionSurface(onClick = onProfile, shape = RoundedCornerShape(20.dp),
                                     feedbackStyle = PressFeedbackStyle.Group,
                                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = "个人信息" }
-                                        .navTransitionSource(AppRoute.Profile, cornerRadius = 20.dp,
+                                        .appNavTransitionSource(AppRoute.Profile, cornerRadius = 20.dp,
                                             containerColor = MiuixTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp),
                                             sourceKey = "my-profile")) {
                                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +154,7 @@ internal fun MyPage(
                                                 fontSize = 11.sp, lineHeight = 16.sp,
                                                 color = if (study.isBlank()) Color.Transparent else MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                         }
-                                        Icon(MiuixIcons.ChevronForward, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                        Icon(rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward), null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                     }
                                 }
                             }
@@ -210,7 +212,7 @@ internal fun MyPage(
                                         HorizontalDivider(color = MiuixTheme.colorScheme.onPrimary.copy(alpha = .16f))
                                         ActionSurface(onClick = onAccount, shape = RoundedCornerShape(12.dp),
                                             feedbackStyle = PressFeedbackStyle.Group, feedbackColor = foreground,
-                                            modifier = Modifier.fillMaxWidth().navTransitionSource(AppRoute.Account,
+                                            modifier = Modifier.fillMaxWidth().appNavTransitionSource(AppRoute.Account,
                                                 cornerRadius = 12.dp, containerColor = primary, shape = RoundedCornerShape(12.dp),
                                                 sourceKey = "my-account")) {
                                             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,7 +220,7 @@ internal fun MyPage(
                                                 UpdatedText(payment.account?.name ?: "统一账户", Modifier.padding(start = 6.dp).weight(1f),
                                                     numeric = false, fontSize = 11.sp, color = if (dark) foreground else foreground.copy(alpha = .8f))
                                                 Text("账户详情", fontSize = 11.sp, color = foreground)
-                                                Icon(MiuixIcons.ChevronForward, null, Modifier.size(13.dp), tint = foreground)
+                                                Icon(rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward), null, Modifier.size(13.dp), tint = foreground)
                                             }
                                         }
                                     }
@@ -262,10 +264,10 @@ internal fun MyPage(
                                     enabled = !passwordLoading, onClick = { onCardAction(CampusCardAction.ChangePassword) })
                             }
                         }
-                        item { Card(Modifier.fillMaxWidth().navTransitionSource(AppRoute.Settings, cornerRadius = 24.dp,
+                        item { Card(Modifier.fillMaxWidth().appNavTransitionSource(AppRoute.Settings, cornerRadius = 24.dp,
                             containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = "my-settings"), cornerRadius = 24.dp) {
                             DashboardPreference(title = "应用设置", startAction = { ServiceIcon(AppIcons.Settings) }, onClick = onSettings) } }
-                        item { Card(Modifier.fillMaxWidth().navTransitionSource(AppRoute.About, cornerRadius = 24.dp,
+                        item { Card(Modifier.fillMaxWidth().appNavTransitionSource(AppRoute.About, cornerRadius = 24.dp,
                             containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = "my-about"), cornerRadius = 24.dp) {
                             DashboardPreference(title = "关于财小通", startAction = { ServiceIcon(AppIcons.Info) }, onClick = onAbout) } }
                         }
@@ -314,7 +316,7 @@ internal fun ProfileAvatar(bytes: ByteArray?, size: Dp, custom: Boolean = false,
     Box(Modifier.size(size).clip(RoundedCornerShape(size * .28f)).background(MiuixTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         ContentFade(displayed, animate = previousBitmap != null) { image ->
             if (image != null) Image(image, if (custom) "自定义头像" else "校园系统头像", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else if (!pending && !decoded.loading) Icon(MiuixIcons.Contacts, "头像", Modifier.size(size * .55f), tint = DashboardPalette.iconAccent)
+            else if (!pending && !decoded.loading) Icon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts), "头像", Modifier.size(size * .55f), tint = DashboardPalette.iconAccent)
         }
     }
 }
@@ -342,7 +344,7 @@ internal fun PersonalProfilePage(state: MyUiState, settings: ThemeSettings, onBa
                         key(state.profile?.sno.takeUnless { customAvatar }) {
                             ProfileAvatar(state.avatar, 48.dp, customAvatar, avatarImage, avatarPending)
                         }
-                        if (onAvatar != null) Icon(MiuixIcons.ChevronForward, null,
+                        if (onAvatar != null) Icon(rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward), null,
                             Modifier.padding(start = 8.dp).size(16.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
                 }
