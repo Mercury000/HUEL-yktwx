@@ -68,3 +68,11 @@ Desktop.ini
 *.swp
 *.swo
 *.tmp
+
+# Generated iOS Xcode project and build outputs
+/iosApp/*.xcodeproj/
+/iosApp/Info.plist
+/iosApp/DerivedData/
+/iosApp/DerivedDataSim/
+/iosApp/build-ipa/
+/iosApp/*.ipa
