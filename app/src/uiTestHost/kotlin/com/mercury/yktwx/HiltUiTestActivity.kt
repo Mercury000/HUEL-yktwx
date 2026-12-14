@@ -1,8 +1,10 @@
 package com.mercury.yktwx
 
 import androidx.activity.ComponentActivity
-import dagger.hilt.android.AndroidEntryPoint
+import androidx.lifecycle.ViewModelProvider
 
-/** Host for UI fixtures that use the same default ViewModel factory as the app. */
-@AndroidEntryPoint
-class HiltUiTestActivity : ComponentActivity()
+class HiltUiTestActivity : ComponentActivity() {
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory by lazy {
+        (application as YktApplication).appKoin.get()
+    }
+}

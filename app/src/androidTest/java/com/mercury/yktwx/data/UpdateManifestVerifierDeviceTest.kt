@@ -5,6 +5,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mercury.yktwx.MainActivity
+import com.mercury.yktwx.platform.sha256Hex
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.*
 import org.junit.Test
@@ -23,7 +24,7 @@ class UpdateManifestVerifierDeviceTest {
         val manifest = fixture("manifest.json")
         val (release, _) = verifier.manifest(manifest, "beta")
         assertEquals(100001, release.versionCode)
-        assertEquals(sha256(manifest.toByteArray()), pointer.stringValue("manifestSha256"))
+        assertEquals(sha256Hex(manifest), pointer.stringValue("manifestSha256"))
     }
 
     @Test fun changedPayloadAndInvalidSignaturesAreRejectedOnAndroid() {
