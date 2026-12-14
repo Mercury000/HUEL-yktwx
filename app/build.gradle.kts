@@ -2,8 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -14,8 +12,9 @@ val machineProperties = Properties().apply {
 }
 val pangguiSecret = providers.environmentVariable("PANGGUI_API_SECRET")
     .orElse(machineProperties.getProperty("panggui.apiSecret", "")).get()
-val hui798Gateway = providers.environmentVariable("HUI798_API_GATEWAY")
-    .orElse(machineProperties.getProperty("hui798.apiGateway", "https://i.ilife798.com/api/v1")).get()
+val hui798Gateway = providers.environmentVariable("HUI798_API_GATEWAY").orNull?.takeIf { it.isNotBlank() }
+    ?: machineProperties.getProperty("hui798.apiGateway")?.takeIf { it.isNotBlank() }
+    ?: "https://i.ilife798.com/api/v1"
 val hui798Salt = providers.environmentVariable("HUI798_SIGN_SALT")
     .orElse(machineProperties.getProperty("hui798.signSalt", "")).get()
 // Only Actions can enable analytics; local release builds stay disabled even with credentials.
@@ -145,13 +144,21 @@ tasks.withType<Test>().configureEach {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(22) } }
 kotlin { jvmToolchain(22) }
+val sharedAndroidClasses = project(":shared").layout.buildDirectory.file(
+    "intermediates/compile_library_classes_jar/androidMain/bundleAndroidMainClassesToCompileJar/classes.jar",
+)
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.endsWith("UnitTestKotlin") || name.endsWith("AndroidTestKotlin")) {
+        friendPaths.from(sharedAndroidClasses)
+    }
+}
 tasks.withType<JavaCompile>().configureEach {
-    // Hilt-generated Java must use the same compiler as application sources.
     javaCompiler.set(javaToolchains.compilerFor {
         languageVersion = JavaLanguageVersion.of(22)
     })
 }
 dependencies {
+    implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
@@ -166,13 +173,10 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation(libs.serialization.json)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.tink.android)
     implementation(libs.androidx.datastore)
     implementation(libs.profileinstaller)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    testImplementation(libs.hilt.testing)
-    kspTest(libs.hilt.compiler)
     implementation(libs.okhttp)
     "releaseImplementation"(libs.umeng.common)
     "releaseImplementation"(libs.umeng.asms)
@@ -193,6 +197,9 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
+    testImplementation(libs.ktor.client.core)
+    testImplementation(libs.ktor.client.okhttp)
+    testImplementation(libs.androidx.datastore.core.okio)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
@@ -206,13 +213,10 @@ aboutLibraries {
     offlineMode = true
     collect {
         includePlatform = false
-        // Bundle license texts without fetching them during the build.
         configPath.set(layout.projectDirectory.dir("config/aboutlibraries"))
     }
     export { prettyPrint = true }
 }
-
-hilt { enableAggregatingTask = true }
 
 val kotlinMetadataVersion = libs.versions.kotlin.get()
 configurations.configureEach {
