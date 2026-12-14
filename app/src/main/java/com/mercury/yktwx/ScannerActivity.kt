@@ -9,58 +9,38 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import com.mercury.yktwx.data.life.DeviceScanRoute
 import com.mercury.yktwx.data.life.LifeProvider
-import com.mercury.yktwx.data.life.UnifiedDeviceCode
 import com.mercury.yktwx.ui.AppTheme
 import com.mercury.yktwx.ui.components.AppearanceBackdropContent
-import com.mercury.yktwx.ui.components.CameraXDeviceCameraBackend
-import com.mercury.yktwx.ui.components.DeviceCameraBackend
 import com.mercury.yktwx.ui.pages.LifeScannerPage
 import com.mercury.yktwx.ui.themeColorSchemeMode
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.basic.Scaffold
 
 /** Preserve manual platform selection when several providers accept the same number. */
-@Serializable
-internal data class LifeScannerResult(val raw: String, val manualProvider: LifeProvider? = null) {
-    fun route(): DeviceScanRoute? = if (manualProvider == null) UnifiedDeviceCode.identify(raw)
-        else UnifiedDeviceCode.identifyManual(raw, manualProvider)
+private const val ExtraRaw = "scanner.raw"
+private const val ExtraProvider = "scanner.manual_provider"
 
-    fun toIntent(): Intent = Intent().putExtra(ExtraRaw, raw).apply {
-        manualProvider?.let { putExtra(ExtraProvider, it.name) }
-    }
+internal fun LifeScannerResult.toIntent(): Intent = Intent().putExtra(ExtraRaw, raw).apply {
+    manualProvider?.let { putExtra(ExtraProvider, it.name) }
+}
 
-    companion object {
-        private const val ExtraRaw = "scanner.raw"
-        private const val ExtraProvider = "scanner.manual_provider"
-        val StateSaver = Saver<LifeScannerResult?, String>(
-            save = { it?.let { result -> Json.encodeToString(result) } ?: "" },
-            restore = { runCatching { Json.decodeFromString<LifeScannerResult>(it) }.getOrNull() },
-        )
-
-        fun read(resultCode: Int, data: Intent?): LifeScannerResult? {
-            if (resultCode != Activity.RESULT_OK || data == null) return null
-            val raw = data.getStringExtra(ExtraRaw)?.takeIf { it.isNotBlank() && it.length <= 16_384 } ?: return null
-            val providerName = data.getStringExtra(ExtraProvider)
-            val provider = providerName?.let { name -> LifeProvider.entries.firstOrNull { it.name == name } }
-            if (providerName != null && provider == null) return null
-            return LifeScannerResult(raw, provider).takeIf { it.route() != null }
-        }
-    }
+internal fun LifeScannerResult.Companion.read(resultCode: Int, data: Intent?): LifeScannerResult? {
+    if (resultCode != Activity.RESULT_OK || data == null) return null
+    val raw = data.getStringExtra(ExtraRaw)?.takeIf { it.isNotBlank() && it.length <= 16_384 } ?: return null
+    val providerName = data.getStringExtra(ExtraProvider)
+    val provider = providerName?.let { name -> LifeProvider.entries.firstOrNull { it.name == name } }
+    if (providerName != null && provider == null) return null
+    return LifeScannerResult(raw, provider).takeIf { it.route() != null }
 }
 
 /** A snapshot of the app's appearance settings for the scanner window's own Compose host. */
@@ -109,9 +89,6 @@ class ScannerActivity : ComponentActivity() {
                 Scaffold(Modifier.fillMaxSize().background(Color.Black).semantics { testTagsAsResourceId = true }) {
                     AppearanceBackdropContent {
                         var error by remember { mutableStateOf<String?>(null) }
-                        val cameraFactory: (Context) -> DeviceCameraBackend = remember {
-                            { context -> CameraXDeviceCameraBackend(context, PreviewView.ImplementationMode.PERFORMANCE) }
-                        }
                         LifeScannerPage(
                             state = LifeDevicesUiState(restoring = false, scanning = true, error = error),
                             active = true,
@@ -124,7 +101,6 @@ class ScannerActivity : ComponentActivity() {
                             // Opening and preview do not wait; native recognition waits for window motion.
                             recognitionStartAllowed = entryFinished,
                             onManualScanned = { route -> complete(LifeScannerResult(route.code, route.provider)) },
-                            cameraBackendFactory = cameraFactory,
                         )
                     }
                 }

@@ -1,46 +1,58 @@
 package com.mercury.yktwx.preview
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+import android.content.Intent
 import com.mercury.yktwx.*
 import com.mercury.yktwx.data.*
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
+import com.mercury.yktwx.platform.*
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
-// Compiled exclusively into debug and preview builds.
-internal object PreviewData {
-    fun paymentState(lost: Boolean): PaymentUiState {
+internal fun installPreviewFixtures() = UiPreview.install(AndroidPreviewFixtures)
+internal fun UiPreview.requested(intent: Intent) = enabled && intent.getBooleanExtra("ui_preview", false)
+internal fun UiPreview.lostRequested(intent: Intent) = enabled && intent.getBooleanExtra("ui_preview_lost", false)
+
+private object AndroidPreviewFixtures : PreviewFixtures {
+    override fun paymentState(lost: Boolean): PaymentUiState {
         val account = PaymentAccount("demo", "000", "1", "统一账户", 18650)
         return PaymentUiState(needsLogin = false, username = "界面预览", account = account, preview = true,
             code = "00000000000000000000", secondsLeft = 60,
             accountCard = CampusCard(account.account, "校园卡", "202600000001", lost, false, 0))
     }
 
-    fun myState(): MyUiState = MyUiState(
+    override fun myState(): MyUiState = MyUiState(
         PersonalProfile("示例同学", "202600000001", "示例部门", "示例专业", null),
         summary = BillSummary(20000, 20540), counts = BillCounts(2, 6),
         homeIdentity = HomeCardIdentity("示例同学", "202600000001", "示例书院", "示例专业"), loaded = true)
 
-    fun rechargeConfiguration(): RechargeConfiguration = RechargeConfiguration(
+    override fun rechargeConfiguration(): RechargeConfiguration = RechargeConfiguration(
         "demo", "demo", listOf(1000, 5000, 10000), 1, 50000, true, false)
 
-    fun recipientConfiguration(recipient: RechargeRecipient): RechargeConfiguration = RechargeConfiguration(
+    override fun recipientConfiguration(recipient: RechargeRecipient): RechargeConfiguration = RechargeConfiguration(
         "demo", recipient.targetId, listOf(1000, 5000, 10000), 1, 50000, true, false, recipient)
 
-    fun recipients(): List<RechargeRecipient> = listOf(
+    override fun recipients(): List<RechargeRecipient> = listOf(
         RechargeRecipient("demo-recipient", "demo-target", "示例同学", "202600000002", "统一账户"))
 
-    fun cardConfiguration(targetAccount: String?): CardServiceConfiguration = CardServiceConfiguration(listOf(
+    override fun cardConfiguration(targetAccount: String?): CardServiceConfiguration = CardServiceConfiguration(listOf(
         CampusCard(targetAccount ?: "demo-card", "校园卡", "202600000001", targetAccount != null, false, 0)), false, true)
 
-    fun passwordConfiguration(): CardPasswordConfiguration = CardPasswordConfiguration(listOf(
+    override fun passwordConfiguration(): CardPasswordConfiguration = CardPasswordConfiguration(listOf(
         CampusCard("demo-card", "校园卡", "202600000001", false, false, 0)))
 
-    fun feeConfiguration(project: FeeProject): FeeConfiguration = FeeConfiguration(project,
+    override fun feeConfiguration(project: FeeProject): FeeConfiguration = FeeConfiguration(project,
         RechargeConfiguration(project.id, "", if (project.network) listOf(1500, 3000, 4500) else listOf(1000, 5000, 10000),
             1, 200000, true, false), roomBindingEnabled = !project.network && project != FeeProject.Commercial)
 
-    fun hallState(multiple: Boolean = false): DormUiState {
+    override fun hallState(multiple: Boolean): DormUiState {
         val levels = listOf(FeeLevel("campus", 1, "校区"), FeeLevel("building", 2, "楼栋"), FeeLevel("floor", 3, "楼层"), FeeLevel("room", 4, "电表"))
         fun demo(project: FeeProject, letter: String, light: String, air: String): DormRoom {
             fun binding(kind: DormMeterKind) = FeeRoomBinding.from(levels,
@@ -51,14 +63,14 @@ internal object PreviewData {
             return DormRoom(project, binding(DormMeterKind.Lighting), listOf(
                 DormMeter(DormMeterKind.Lighting, binding(DormMeterKind.Lighting), FeeQuery(thirdParty = "{}", display = listOf("剩余电量" to "$light 度"))),
                 DormMeter(DormMeterKind.AirConditioning, binding(DormMeterKind.AirConditioning), FeeQuery(thirdParty = "{}", display = listOf("剩余电量" to "$air 度"))),
-            ), System.currentTimeMillis())
+            ), currentTimeMillis())
         }
         val rooms = listOf(demo(FeeProject.Zhengdong, "A", "86.4", "32.8")) +
             if (multiple) listOf(demo(FeeProject.Wenbei, "B", "58.2", "21.6")) else emptyList()
         return DormUiState(rooms, loaded = true, network = FeeQuery(thirdParty = "{}", display = listOf("用户套餐" to "学生宽带套餐", "用户状态" to "正常")),
             bindingProjects = setOf(FeeProject.Zhengdong, FeeProject.Wenbei, FeeProject.FamilyElectric, FeeProject.FamilyWater))
     }
-    fun feeQuery(project: FeeProject, detail: Boolean, level: Int,
+    override fun feeQuery(project: FeeProject, detail: Boolean, level: Int,
         selections: Map<String, String>): FeeQuery {
         if (detail) {
             val roomId = selections["room"].orEmpty()
@@ -94,9 +106,9 @@ internal object PreviewData {
         }
         return FeeQuery(levels = levels, options = options)
     }
-    fun billState(
-        period: BillDateFilter = BillDateFilter.currentMonth(),
-        statsType: Int = 2,
+    override fun billState(
+        period: BillDateFilter,
+        statsType: Int,
     ): BillUiState {
         val records = billRecords(period)
         return BillUiState(
@@ -112,20 +124,20 @@ internal object PreviewData {
         )
     }
 
-    fun billStats(period: BillDateFilter, type: Int): BillStatsState {
+    override fun billStats(period: BillDateFilter, type: Int): BillStatsState {
         val records = billRecords(period)
         val daily = when (period.mode) {
-            BillDateMode.Month -> YearMonth.from(period.start).days().map { day ->
+            BillDateMode.Month -> YearMonthValue.from(period.start).days().map { day ->
                 val amount = when {
-                    type == 2 && day.dayOfMonth % 5 == 0 -> 1800L
-                    type == 2 && day.dayOfMonth % 3 == 0 -> 640L
-                    type == 1 && day.dayOfMonth == 1 -> 20000L
+                    type == 2 && day.day % 5 == 0 -> 1800L
+                    type == 2 && day.day % 3 == 0 -> 640L
+                    type == 1 && day.day == 1 -> 20000L
                     else -> 0L
                 }
                 BillDailyPoint(day, amount)
             }
             BillDateMode.Year -> (1..12).map { monthValue ->
-                val month = YearMonth.of(period.start.year, monthValue)
+                val month = YearMonthValue(period.start.year, monthValue)
                 val amount = when {
                     type == 2 && monthValue % 3 == 0 -> 8400L
                     type == 1 -> 12000L
@@ -150,11 +162,11 @@ internal object PreviewData {
     }
 
     private fun billRecords(period: BillDateFilter): List<BillRecord> {
-        val today = LocalDate.now()
+        val today = currentLocalDate()
         val anchor = minOf(today, period.end).coerceAtLeast(period.start)
-        fun date(offset: Long): LocalDate = anchor.minusDays(offset).coerceIn(period.start, period.end)
+        fun date(offset: Long): LocalDate = anchor.minus(offset, DateTimeUnit.DAY).coerceIn(period.start, period.end)
         fun time(day: LocalDate, hour: Int, minute: Int): String =
-            LocalDateTime.of(day, java.time.LocalTime.of(hour, minute)).format(BILL_TIME)
+            "$day ${platformFormatInt2(hour)}:${platformFormatInt2(minute)}:00"
         fun record(
             id: String, resume: String, turnover: String, icon: String, typeId: String, typeFrom: String,
             amount: Long, day: LocalDate, hour: Int, minute: Int, payName: String, merchant: String, remark: String,
@@ -178,7 +190,32 @@ internal object PreviewData {
         )
     }
 
-    private fun YearMonth.days(): List<LocalDate> = (1..lengthOfMonth()).map { atDay(it) }
+    private fun YearMonthValue.days(): List<LocalDate> = (1..lengthOfMonth()).map { atDay(it) }
 
-    private val BILL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    @Composable
+    override fun Payment(hasProblem: Boolean) {
+        Text(if (hasProblem) "界面预览 · 非真实账户" else "界面预览 · 测试码不可用于支付",
+            fontSize = 11.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    }
+
+    @Composable
+    override fun Recharge() {
+        Text("界面预览 · 不发起支付", color = MiuixTheme.colorScheme.primary, fontSize = 13.sp)
+    }
+
+    @Composable
+    override fun Bill() {
+        Text("账单预览 · 以下交易为演示数据", modifier = Modifier.padding(horizontal = 4.dp),
+            fontSize = 13.sp, color = MiuixTheme.colorScheme.primary)
+    }
+
+    @Composable
+    override fun CardPassword() {
+        Text("预览模式不会修改密码", fontSize = 13.sp)
+    }
+
+    @Composable
+    override fun Captcha() {
+        Text("预览", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    }
 }

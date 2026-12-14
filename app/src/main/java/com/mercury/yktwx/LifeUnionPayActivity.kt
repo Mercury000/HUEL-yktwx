@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.mercury.yktwx.data.life.LifePaymentLaunch
+import com.mercury.yktwx.data.life.unionPayResult
 import com.unionpay.UPPayAssistEx
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -103,12 +104,7 @@ open class LifeUnionPayActivity : ComponentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SdkRequestCode) {
             val status = data?.getStringExtra("pay_result")
-            complete(when {
-                status.equals("success", ignoreCase = true) -> "success"
-                status.equals("cancel", ignoreCase = true) -> "cancel"
-                status.equals("fail", ignoreCase = true) -> "fail"
-                else -> null
-            })
+            complete(unionPayResult(status))
         }
     }
 
