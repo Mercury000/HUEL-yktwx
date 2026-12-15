@@ -175,6 +175,7 @@ private func excludeApplicationDataFromBackup() {
 struct CaiXiaoTongApp: App {
     init() {
         excludeApplicationDataFromBackup()
+        IosPayments.shared.install(bridge: PaymentBridge.shared)
     }
 
     var body: some Scene {
@@ -182,8 +183,7 @@ struct CaiXiaoTongApp: App {
             ComposeRootView()
                 .ignoresSafeArea(.all)
                 .onOpenURL { url in
-                    // Payment return schemes (e.g. yktwx://hellobike-pay/paysign/) bring the app back to foreground.
-                    _ = url
+                    PaymentBridge.shared.handle(url: url)
                 }
         }
     }

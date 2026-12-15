@@ -19,6 +19,7 @@ on:
       - ".release-please-manifest*.json"
       - ".github/workflows/build.yml"
       - ".github/scripts/prepare_build_version.py"
+      - ".github/scripts/prepare_ios_payment_sdks.py"
       - ".github/scripts/verify_profiles.py"
   pull_request:
     branches: [main, beta]
@@ -38,6 +39,7 @@ on:
       - ".release-please-manifest*.json"
       - ".github/workflows/build.yml"
       - ".github/scripts/prepare_build_version.py"
+      - ".github/scripts/prepare_ios_payment_sdks.py"
       - ".github/scripts/verify_profiles.py"
   workflow_dispatch:
     inputs:
@@ -276,6 +278,8 @@ jobs:
           path: ~/.konan
           key: ${{ runner.os }}-kotlin-native-v2.5.0
           restore-keys: ${{ runner.os }}-kotlin-native-v2.5.0
+      - name: Prepare verified payment SDKs
+        run: python .github/scripts/prepare_ios_payment_sdks.py
       - name: Generate Xcode project
         run: |
           chmod +x gradlew
