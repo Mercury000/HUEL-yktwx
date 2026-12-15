@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "财小通";
+"NSCameraUsageDescription" = "用于扫描校园生活设备及共享单车二维码";
+"NSMotionUsageDescription" = "用于在开启付款码翻转检测时识别手机朝向";
+"NSLocationWhenInUseUsageDescription" = "用于获取当前位置以查询附近哈啰单车与停车点";
+"NSPhotoLibraryUsageDescription" = "用于选择本地图片作为个人头像";
