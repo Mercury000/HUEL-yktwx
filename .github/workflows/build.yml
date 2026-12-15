@@ -1,10 +1,12 @@
-name: Build APK
+name: Build
 
 on:
   push:
     branches: [main, beta]
     paths:
       - "app/**"
+      - "shared/**"
+      - "iosApp/**"
       - "benchmark/**"
       - "gradle/**"
       - "*.gradle.kts"
@@ -22,6 +24,8 @@ on:
     branches: [main, beta]
     paths:
       - "app/**"
+      - "shared/**"
+      - "iosApp/**"
       - "benchmark/**"
       - "gradle/**"
       - "*.gradle.kts"
@@ -37,6 +41,12 @@ on:
       - ".github/scripts/verify_profiles.py"
   workflow_dispatch:
     inputs:
+      target_platforms:
+        description: Target platforms
+        required: true
+        default: all
+        type: choice
+        options: [all, android, ios]
       build_type:
         description: Build type (manual builds do not publish a Release)
         required: true
@@ -131,7 +141,7 @@ jobs:
 
   build:
     needs: release-please
-    if: always() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped')
+    if: always() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.target_platforms == 'android' || inputs.target_platforms == 'all')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -191,9 +201,10 @@ jobs:
             echo "Release requires the HUI798_SIGN_SALT repository secret." >&2
             exit 1
           fi
-          if [ -z "$HUI798_API_GATEWAY" ]; then unset HUI798_API_GATEWAY; fi
           chmod +x gradlew
-          ./gradlew ":app:assemble${BUILD_TYPE^}" --no-configuration-cache --console=plain
+          ./gradlew ":app:assemble${BUILD_TYPE^}" :app:compileDebugAndroidTestKotlin :shared:testAndroidHostTest \
+            :app:testDebugUnitTest --tests '*AppHttpTest' --tests '*AppPreferencesRepositoryTest' --tests '*PreferencesStartupTest' \
+            --no-configuration-cache --console=plain
       - name: Verify release profiles
         if: steps.version.outputs.build_type == 'release' && needs.release-please.outputs.reused != 'true'
         run: python .github/scripts/verify_profiles.py app/build/outputs/apk/release/app-release-unsigned.apk --mapping app/build/outputs/mapping/release/mapping.txt
@@ -226,9 +237,118 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  build-ios:
+    needs: release-please
+    if: always() && (needs.release-please.result == 'success' || needs.release-please.result == 'skipped') && (github.event_name != 'workflow_dispatch' || inputs.target_platforms == 'ios' || inputs.target_platforms == 'all')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      ipa_name: ${{ steps.package.outputs.ipa_name }}
+      artifact_name: ${{ steps.package.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.release_tag || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare the version shared by both channels
+        id: version
+        env:
+          RELEASE_TAG: ${{ needs.release-please.outputs.release_tag }}
+          REQUESTED_BUILD_TYPE: ${{ inputs.build_type }}
+          REQUESTED_UMENG_ENABLED: ${{ inputs.umeng_enabled }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/prepare_build_version.py --release-tag "$RELEASE_TAG"
+      - uses: actions/setup-java@v6.0.1
+        with:
+          distribution: temurin
+          java-version: 22
+      - uses: gradle/actions/setup-gradle@v6.3.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - uses: actions/cache/restore@v6
+        id: native-cache
+        with:
+          path: ~/.konan
+          key: ${{ runner.os }}-kotlin-native-v2.5.0
+          restore-keys: ${{ runner.os }}-kotlin-native-v2.5.0
+      - name: Generate Xcode project
+        run: |
+          chmod +x gradlew
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          cd iosApp
+          xcodegen generate
+      - name: Build iOS app
+        env:
+          BUILD_TYPE: ${{ steps.version.outputs.build_type }}
+          APP_BUILD_VERSION_FILE: build-version.properties
+          PANGGUI_API_SECRET: ${{ github.event_name != 'pull_request' && secrets.PANGGUI_API_SECRET || '' }}
+          HUI798_SIGN_SALT: ${{ github.event_name != 'pull_request' && secrets.HUI798_SIGN_SALT || '' }}
+          HUI798_API_GATEWAY: ${{ github.event_name != 'pull_request' && secrets.HUI798_API_GATEWAY || '' }}
+          UMENG_ENABLED: ${{ steps.version.outputs.umeng_enabled }}
+          UMENG_APP_KEY: ${{ github.event_name != 'pull_request' && steps.version.outputs.umeng_enabled == 'true' && (secrets.UMENG_IOS_APP_KEY || vars.UMENG_IOS_APP_KEY) || '' }}
+          UMENG_CHANNEL: ${{ github.event_name != 'pull_request' && steps.version.outputs.umeng_enabled == 'true' && vars.UMENG_CHANNEL || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_TYPE" = release ] && [ -z "$HUI798_SIGN_SALT" ]; then
+            echo "Release requires the HUI798_SIGN_SALT repository secret." >&2
+            exit 1
+          fi
+          if [ "$BUILD_TYPE" = release ]; then CONFIGURATION=Release; else CONFIGURATION=Debug; fi
+          VERSION_NAME=$(sed -n 's/^versionName=//p' build-version.properties)
+          VERSION_CODE=$(sed -n 's/^versionCode=//p' build-version.properties)
+          MARKETING_VERSION=${VERSION_NAME%%-*}
+          xcodebuild build \
+            -project iosApp/CaiXiaoTong.xcodeproj \
+            -scheme CaiXiaoTong \
+            -sdk iphoneos \
+            -configuration "$CONFIGURATION" \
+            -derivedDataPath iosApp/DerivedData \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$VERSION_CODE" \
+            CAIXIAOTONG_UMENG_ENABLED="${UMENG_ENABLED:-false}" \
+            CAIXIAOTONG_UMENG_APP_KEY="${UMENG_APP_KEY:-}" \
+            CAIXIAOTONG_UMENG_CHANNEL="${UMENG_CHANNEL:-}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package unsigned IPA
+        id: package
+        working-directory: iosApp
+        env:
+          BUILD_TYPE: ${{ steps.version.outputs.build_type }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          if [ "$BUILD_TYPE" = release ]; then CONFIGURATION=Release; else CONFIGURATION=Debug; fi
+          APP_PATH="DerivedData/Build/Products/${CONFIGURATION}-iphoneos/CaiXiaoTong.app"
+          test -d "$APP_PATH"
+          rm -rf build-ipa
+          mkdir -p build-ipa/Payload
+          cp -R "$APP_PATH" build-ipa/Payload/
+          IPA_NAME="CaiXiaoTong-${VERSION_NAME}-ios-arm64-unsigned.ipa"
+          (cd build-ipa && zip -qry "../$IPA_NAME" Payload)
+          ls -lh "$IPA_NAME"
+          echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=ios-ipa-${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: iosApp/${{ steps.package.outputs.ipa_name }}
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/cache/save@v6
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.konan
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+
   release:
-    needs: build
-    if: always() && needs.build.result == 'success' && needs.build.outputs.build_type == 'release' && github.event_name != 'pull_request'
+    needs: [build, build-ios]
+    if: always() && needs.build.result == 'success' && (needs.build-ios.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.target_platforms == 'android')) && needs.build.outputs.build_type == 'release' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -239,6 +359,11 @@ jobs:
         with:
           name: release-input
           path: release-input
+      - uses: actions/download-artifact@v8.0.1
+        if: needs.build-ios.result == 'success'
+        with:
+          name: ${{ needs.build-ios.outputs.artifact_name }}
+          path: ios-release-input
       - uses: actions/setup-java@v6.0.1
         with:
           distribution: temurin
@@ -293,6 +418,7 @@ jobs:
           CHANNEL: ${{ needs.build.outputs.channel }}
           APK: ${{ steps.sign.outputs.apk }}
           REUSED: ${{ needs.build.outputs.reused }}
+          IOS_IPA_NAME: ${{ needs.build-ios.outputs.ipa_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -304,6 +430,9 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             if [ "$REUSED" != true ]; then
               gh release upload "$RELEASE_TAG" "./$APK" release-input/build-metadata.json
+            fi
+            if ! gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$IOS_IPA_NAME"; then
+              gh release upload "$RELEASE_TAG" "ios-release-input/$IOS_IPA_NAME"
             fi
             gh release edit "$RELEASE_TAG" --draft=false --prerelease="$PRERELEASE" --latest=false
           else
