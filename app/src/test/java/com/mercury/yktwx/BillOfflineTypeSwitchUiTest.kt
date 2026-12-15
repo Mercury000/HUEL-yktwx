@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.data.TestDirectories
 import com.mercury.yktwx.ui.themeSettingsFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
 import android.os.Looper
@@ -54,7 +55,7 @@ class BillOfflineTypeSwitchUiTest {
         val holdRead = AtomicBoolean(false)
         val networkReads = AtomicInteger()
         val releaseRead = CountDownLatch(1)
-        val cache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ ->
+        val cache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ ->
             if (holdRead.get()) check(releaseRead.await(30, TimeUnit.SECONDS))
             bytes
         })

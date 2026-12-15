@@ -36,7 +36,7 @@ class ThemeSettingsTest {
 
     @Test fun unsupportedAppearanceValuesRenderDefaultsAndSurviveUnrelatedWrites() = runTest {
         val unknown = UiPreferences(themeMode = 99, accentMode = -1, floatingBottomBarStyle = 99, navTransitionStyle = 7)
-        val store = MemoryPreferences(AppPreferences(legacyMigrated = true, ui = unknown))
+        val store = MemoryPreferences(AppPreferences(ui = unknown))
         val repository = appPreferencesRepositoryFixture(store, backgroundScope)
         runCurrent()
         val settings = themeSettingsFixture(repository)

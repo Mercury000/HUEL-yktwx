@@ -12,6 +12,19 @@ import org.junit.Test
 class SharedReadStoreTest {
     private val owner = AccountIdentity("user", 1)
 
+    @Test fun completionRefreshesAccessOrderEvenWhenOtherEntriesWereReadDuringTheRequest() = runTest {
+        val store = sharedReadStoreFixture(backgroundScope).apply { reset(owner) }
+        val gate = CompletableDeferred<String>()
+        val pending = async { store.read(owner, "summary", 0, false, now = { 10_000L }) { gate.await() } }
+        runCurrent()
+        repeat(63) { store.put(owner, "bill-$it", 0, "cached", 10_000L) }
+        gate.complete("completed")
+        assertEquals("completed", pending.await())
+        store.put(owner, "next", 0, "new", 10_000L)
+        assertEquals("completed", store.snapshot<String>(owner, "summary", 0).value)
+        assertNull(store.snapshot<String>(owner, "bill-0", 0).value)
+    }
+
     @Test fun cancellingOnePageDoesNotCancelTheSameQueryObservedByAnotherPage() = runTest {
         val store = sharedReadStoreFixture(backgroundScope).apply { reset(owner) }
         val gate = CompletableDeferred<String>()

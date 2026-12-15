@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.data.digestHex
 import com.mercury.yktwx.data.appUpdateInstallerFixture
 import com.mercury.yktwx.data.fixtureUpdateHttp
 import android.app.Activity
@@ -35,7 +36,7 @@ class UpdateInstallRecoveryTest {
     private val models = ViewModelStore()
     private val bytes = "verified-install-recovery-fixture".toByteArray()
     private val release = UpdateRelease(10, "1.5.0", "更新说明", "https://github.com/release",
-        sha256 = sha256(bytes), size = bytes.size.toLong(), packageName = app.packageName,
+        sha256 = digestHex(bytes), size = bytes.size.toLong(), packageName = app.packageName,
         urls = (1..5).map { "https://cdn$it.example.com/app.apk" } + "https://github.com/app.apk")
     private val installer = appUpdateInstallerFixture(app, fixtureUpdateHttp { error("Verified APK must be reused") }) {
         Uri.parse("content://${app.packageName}.updates/verified.apk")
@@ -183,7 +184,7 @@ class UpdateInstallRecoveryTest {
 
     @Test fun metadataExpiringDuringVerificationCannotLaunchTheInstaller() = runTest(dispatcher) {
         var time = 1_000_000L
-        val model = model(release.copy(expiresAt = java.time.Instant.ofEpochMilli(time + 1000))) { time }
+        val model = model(release.copy(expiresAt = kotlin.time.Instant.fromEpochMilliseconds(time + 1000))) { time }
         model.configure(true, true, true); runCurrent()
         shadowOf(app.packageManager).setCanRequestPackageInstalls(true)
         model.downloadAndInstall(launched::add)

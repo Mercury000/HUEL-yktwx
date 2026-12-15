@@ -1,5 +1,6 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.platform.cleanupRetiredStorage
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -22,19 +23,19 @@ class RetiredStorageCleanupTest {
             .apply { writeText("current snapshot") }
         val unrelated = File(files.root, "other-cache").apply { writeText("keep") }
         val completion = File(files.root, "no-backup/retired-cache-cleanup.version")
-        val cleanup = RetiredStorageCleanup(files.root, completion)
+        val cleanup = { cleanupRetiredStorage(files.root, completion) }
 
-        cleanup.cleanUp()
+        cleanup()
         assertFalse(retired.exists())
         assertEquals("current snapshot", current.readText())
         assertEquals("keep", unrelated.readText())
         assertEquals("1", completion.readText())
-        cleanup.cleanUp()
+        cleanup()
         assertTrue(current.exists())
 
         // Completed versions skip traversing the cache on subsequent starts.
         retired.writeText("leftover")
-        RetiredStorageCleanup(files.root, completion).cleanUp()
+        cleanupRetiredStorage(files.root, completion)
         assertTrue(retired.exists())
     }
 
@@ -43,14 +44,14 @@ class RetiredStorageCleanupTest {
         File(retired, "old.cache").writeText("old")
         val blockedParent = File(files.root, "no-backup").apply { writeText("not a directory") }
         val completion = File(blockedParent, "retired-cache-cleanup.version")
-        RetiredStorageCleanup(files.root, completion).cleanUp()
+        cleanupRetiredStorage(files.root, completion)
         assertFalse(retired.exists())
         assertFalse(completion.exists())
 
         retired.mkdirs()
         File(retired, "partial.tmp").writeText("leftover after interruption")
         assertTrue(blockedParent.delete())
-        RetiredStorageCleanup(files.root, completion).cleanUp()
+        cleanupRetiredStorage(files.root, completion)
         assertFalse(retired.exists())
         assertEquals("1", completion.readText())
     }

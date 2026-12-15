@@ -5,47 +5,47 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.mercury.yktwx.BuildConfig
 import com.mercury.yktwx.data.life.*
-import okhttp3.Call
+import com.mercury.yktwx.platform.*
 import java.io.File
-import java.time.Instant
+import kotlin.time.Instant
 
-// Default transports are test conveniences; every production service receives its client from Hilt.
-internal val testHttpClients = AppHttp()
+internal val testHttpClients = AndroidHttpEngines()
+private val transports = createAppHttpClients()
 
 internal fun yktApiFixture(
-    client: Call.Factory = testHttpClients.service,
+    client: HttpTransport = transports.service,
 ): YktApi = YktApi(client = client)
 
-internal fun rechargeApiFixture(client: Call.Factory = testHttpClients.service): RechargeApi = RechargeApi(client = client)
+internal fun rechargeApiFixture(client: HttpTransport = transports.service): RechargeApi = RechargeApi(client = client)
 
-internal fun feeApiFixture(client: Call.Factory = testHttpClients.service): FeeApi = FeeApi(client = client)
+internal fun feeApiFixture(client: HttpTransport = transports.service): FeeApi = FeeApi(client = client)
 
-internal fun cardServiceApiFixture(client: Call.Factory = testHttpClients.service): CardServiceApi = CardServiceApi(client = client)
+internal fun cardServiceApiFixture(client: HttpTransport = transports.service): CardServiceApi = CardServiceApi(client = client)
 
-internal fun profileApiFixture(client: Call.Factory = testHttpClients.service,
-    imageClient: Call.Factory = testHttpClients.publicRead): ProfileApi = ProfileApi(client = client, imageClient = imageClient)
+internal fun profileApiFixture(client: HttpTransport = transports.service,
+    imageClient: HttpTransport = transports.publicRead): ProfileApi = ProfileApi(client = client, imageClient = imageClient)
 
-internal fun paymentHttpFixture(client: Call.Factory = testHttpClients.service): PaymentHttp = PaymentHttp(client = client)
+internal fun paymentHttpFixture(client: HttpTransport = transports.service): PaymentHttp = PaymentHttp(client = client)
 
 internal fun lifeDeviceApiFixture(
     secret: String = BuildConfig.PANGGUI_API_SECRET,
-    client: Call.Factory = testHttpClients.service,
+    client: HttpTransport = transports.service,
     clock: () -> Long = System::currentTimeMillis,
 ): LifeDeviceApi = LifeDeviceApi(secret = secret, client = client, clock = clock)
 
 internal fun hui798ApiFixture(
     gateway: String = BuildConfig.HUI798_API_GATEWAY,
     salt: String = BuildConfig.HUI798_SIGN_SALT,
-    client: Call.Factory = testHttpClients.service,
+    client: HttpTransport = transports.service,
 ): Hui798Api = Hui798Api(gateway = gateway, salt = salt, client = client)
 
 internal fun updateHttpFixture(metadataTimeoutMillis: Long = UpdateHttp.DEFAULT_METADATA_TIMEOUT_MILLIS,
-    client: Call.Factory = testHttpClients.update): UpdateHttp = UpdateHttp(metadataTimeoutMillis = metadataTimeoutMillis, client = client)
+    client: KtorTransport = transports.update): UpdateHttp = UpdateHttp(metadataTimeoutMillis = metadataTimeoutMillis, transport = client)
 
 internal fun appUpdateApiFixture(http: UpdateHttp = updateHttpFixture(),
     verifier: UpdateManifestVerifier = UpdateManifestVerifier(),
     sourceTimeoutMillis: Long = AppUpdateApi.DEFAULT_SOURCE_TIMEOUT_MILLIS,
-    now: () -> Instant = Instant::now): AppUpdateApi = AppUpdateApi(http = http, verifier = verifier, sourceTimeoutMillis = sourceTimeoutMillis, now = now)
+    now: () -> Instant = kotlin.time.Clock.System::now): AppUpdateApi = AppUpdateApi(http = http, verifier = verifier, sourceTimeoutMillis = sourceTimeoutMillis, now = now)
 
 // Transfer/installation fixtures bypass probing; AppUpdateSourceSelectionTest exercises the real selector.
 internal fun appUpdateInstallerFixture(context: Context, http: UpdateHttp = updateHttpFixture(),

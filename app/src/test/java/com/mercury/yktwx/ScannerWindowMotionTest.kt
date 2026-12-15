@@ -70,6 +70,14 @@ class ScannerWindowMotionTest {
         assertNull(LifeScannerResult.read(Activity.RESULT_OK, LifeScannerResult(raw, LifeProvider.Panggui).toIntent()))
     }
 
+    @Test fun savedResultRestoresTheSelectedProviderAndRejectsUnknownOnes() {
+        val saved = """{"raw":"123456789012345","manualProvider":"Hui798"}"""
+        val restored = LifeScannerResult.StateSaver.restore(saved)
+        assertEquals(LifeProvider.Hui798, restored?.route()?.provider)
+        assertNull(LifeScannerResult.StateSaver.restore(saved.replace("Hui798", "Unknown")))
+        assertNull(LifeScannerResult.StateSaver.restore(""))
+    }
+
     @Test fun appearanceSnapshotCarriesTheAppSettingsAndUsesLegacyDefaults() {
         val configured = ScannerAppearance(themeMode = 2, accentMode = 1, glassStyle = true)
         assertEquals(configured, ScannerAppearance.read(ScannerActivity.intent(context, transitionStyle = 1, configured)))

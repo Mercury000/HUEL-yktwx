@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** A real Bundle/Parcel round trip, with a new handle, repository and ViewModel each time. */
@@ -43,7 +43,7 @@ internal fun SavedStateHandle.recreated(): SavedStateHandle {
 class StateRestorationTest {
     private val models = ViewModelStore()
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val period = BillDateFilter.day(LocalDate.of(2026, 10, 20))
+    private val period = BillDateFilter.day(LocalDate(2026, 10, 20))
     private val reference = BillReference("saved-order", BillPeriod.from(period))
     private val requests = CopyOnWriteArrayList<Int>()
     private var gate: CompletableDeferred<Unit>? = null
@@ -76,6 +76,26 @@ class StateRestorationTest {
         after.bind("owner", false, 2)
         assertEquals(listOf(AppRoute.Main), after.backStack.toList()); assertEquals(0, after.tab)
         assertNotEquals(scope, after.scope)
+    }
+
+    @Test fun inlineScannerRestoresAboveTheOriginalDeviceOnlyForTheSameAccount() {
+        val handle = SavedStateHandle()
+        val before = navigation(handle)
+        before.bind("owner", false, 1)
+        val device = AppRoute.LifeDevice(deviceId = "water", account = "owner")
+        before.showLife(device, LifeEntryOrigin.User)
+        before.open(AppRoute.Scanner)
+        val sameOwner = navigation(handle.recreated())
+        sameOwner.bind("owner", false, 1)
+        assertEquals(listOf(AppRoute.Main, device, AppRoute.Scanner), sameOwner.backStack.toList())
+        assertEquals(before.scope, sameOwner.scope)
+        assertTrue(sameOwner.needsLifeRestore(device))
+        sameOwner.close()
+        assertEquals(device, sameOwner.backStack.last())
+        assertTrue(sameOwner.needsLifeRestore(device))
+        val other = navigation(handle.recreated())
+        other.bind("other", false, 1)
+        assertEquals(listOf(AppRoute.Main), other.backStack.toList())
     }
 
     @Test fun lifeEntryOriginTracksUserScannerUpdatesAndRestoration() {
@@ -122,6 +142,25 @@ class StateRestorationTest {
     }
 
     @Serializable private data class Draft(val text: String)
+
+    @Test fun unboundSnapshotIsCopiedAndMissingPreviewDefaultsToFalse() {
+        fun snapshot() = Bundle().apply {
+            putInt("version", 1)
+            putString("owner", "owner")
+            putString("value", """{"text":"original"}""")
+        }
+        val pending = snapshot()
+        val handle = SavedStateHandle(mapOf("draft" to pending))
+        val saved = RestorableState(handle, "draft", Draft.serializer()) { Draft("new") }
+        handle.savedStateProvider().saveState()
+        val copy = requireNotNull(handle.get<Bundle>("draft"))
+        assertNotSame(pending, copy)
+        copy.clear()
+        assertEquals(Draft("original"), saved.bind("owner"))
+        val preview = SavedStateHandle(mapOf("draft" to snapshot()))
+        assertNull(RestorableState(preview, "draft", Draft.serializer()) { Draft("new") }.bind("owner", preview = true))
+    }
+
     @Test fun malformedOrOversizedStateFallsBackWithoutRestoringAnyPartialRoute() {
         val corrupt = SavedStateHandle(mapOf("navigation" to Bundle().apply {
             putInt("version", 1); putString("owner", "owner"); putString("value", "{broken")

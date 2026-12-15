@@ -366,6 +366,22 @@ class LaundryUiTest {
         compose.onNodeWithText("余额不足").assertIsDisplayed()
         compose.onNodeWithTag("laundry-pay-submit").assertIsNotEnabled()
     }
+    @Test fun paymentFeedbackDistinguishesMissingOrInvalidPricesFromRealZero() {
+        val model = model()
+        var state by mutableStateOf(LifeDevicesUiState(restoring = false, feature = LifeFeature.Laundry,
+            paymentVisible = true, paymentFeedback = LaundryPaymentFeedback("attempt", RechargePhase.Paid)))
+        compose.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { AppTheme { Scaffold {
+                LaundryPaymentSheet(true, state, model)
+            } } }
+        }
+        compose.onNodeWithText("¥ —").assertIsDisplayed()
+        for ((price, expected) in listOf("bad" to "—", "1.234" to "—", "0" to "0.00", "3.500" to "3.50",
+            "92233720368547758.08" to "92233720368547758.08")) {
+            compose.runOnIdle { state = state.copy(laundryQuote = LaundryQuote("device", "sku", price, 30, emptyList())) }
+            compose.onNodeWithText("¥ $expected").assertIsDisplayed()
+        }
+    }
     @Test fun paymentDrawerDisablesPaymentWhenNoSupportedChannelIsReturned() {
         val model = model()
         val state = LifeDevicesUiState(restoring = false, feature = LifeFeature.Laundry,

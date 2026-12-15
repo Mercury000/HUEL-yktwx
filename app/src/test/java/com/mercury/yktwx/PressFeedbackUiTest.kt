@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import com.google.zxing.BarcodeFormat
+import com.mercury.yktwx.ui.components.PaymentCodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
@@ -331,10 +331,10 @@ class PressFeedbackUiTest {
         val code = "00000000000000000000"
         var clicks = 0
         content {
-            CodeArtwork(code, BarcodeFormat.CODE_128, 1440, 330,
+            CodeArtwork(code, PaymentCodeFormat.CODE_128, 1440, 330,
                 Modifier.fillMaxWidth().height(88.dp).testTag("barcode")
                     .paymentCodeClickable(true, "放大条形码") { clicks++ }, "演示条形码")
-            CodeArtwork(code, BarcodeFormat.QR_CODE, 900, 900,
+            CodeArtwork(code, PaymentCodeFormat.QR_CODE, 900, 900,
                 Modifier.size(232.dp).testTag("qr")
                     .paymentCodeClickable(true, "放大二维码") { clicks++ }, "演示二维码")
         }

@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import kotlinx.datetime.plus
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import top.yukonga.miuix.kmp.basic.Scaffold
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp-xxhdpi")
@@ -71,7 +72,7 @@ class PresentationRestorationUiTest {
 
     @Test fun chartRestoresOriginalDateAndExpandedCategoriesAndHidesMissingDate() {
         val restorer = StateRestorationTester(compose)
-        val date = LocalDate.of(2026, 11, 13)
+        val date = LocalDate(2026, 11, 13)
         var points by mutableStateOf(listOf(BillDailyPoint(date, 1234)))
         restorer.setContent { AppTheme { Column {
             DailyBillChart(points, BillDateMode.Month)
@@ -84,7 +85,7 @@ class PresentationRestorationUiTest {
         compose.onNodeWithTag("bill-trend-selection").assertTextContains("12.34", substring = true)
         compose.onNodeWithText("收起分类").assertIsDisplayed()
         compose.onNodeWithText("分类7").assertIsDisplayed()
-        compose.runOnIdle { points = listOf(BillDailyPoint(date.plusDays(1), 4567)) }
+        compose.runOnIdle { points = listOf(BillDailyPoint(date.plus(1, kotlinx.datetime.DateTimeUnit.DAY), 4567)) }
         compose.onNodeWithTag("bill-trend-selection").assertDoesNotExist()
         compose.onNodeWithTag("bill-trend-plot").assertContentDescriptionEquals("收支趋势")
     }

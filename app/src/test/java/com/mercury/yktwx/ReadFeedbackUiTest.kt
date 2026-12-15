@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.platform.PlatformContext
 import com.mercury.yktwx.ui.themeSettingsFixture
 import android.content.Context
 import android.graphics.Bitmap
@@ -830,12 +831,12 @@ class ReadFeedbackUiTest {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         shadowOf(connectivity).setActiveNetworkInfo(null)
         ShadowToast.reset()
-        assertFalse(allowOnlineEntry(context, online = false))
+        assertFalse(allowOnlineEntry(PlatformContext(context), online = false))
         assertEquals(1, ShadowToast.shownToastCount())
         assertEquals("网络连接失败", ShadowToast.getTextOfLatestToast())
         // Entry and display use the same callback state even while system getters lag behind.
-        assertTrue(allowOnlineEntry(context, online = true))
-        assertTrue(allowOnlineEntry(context, online = null))
+        assertTrue(allowOnlineEntry(PlatformContext(context), online = true))
+        assertTrue(allowOnlineEntry(PlatformContext(context), online = null))
         assertEquals(1, ShadowToast.shownToastCount())
     }
 }

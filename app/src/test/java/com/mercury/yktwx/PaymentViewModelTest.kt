@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.platform.PlatformContext
 import com.mercury.yktwx.data.yktApiFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
 import com.mercury.yktwx.analytics.AppAnalytics
@@ -121,7 +122,7 @@ class PaymentViewModelTest {
     @After fun cleanup() { cardGate.complete(Unit); accountGate.complete(Unit); accountPublishGate.complete(Unit); paymentGate.complete(Unit); store.clear(); shadowOf(Looper.getMainLooper()).idle() }
 
     private fun startCodeAnalytics() {
-        analytics.resume(ApplicationProvider.getApplicationContext<Application>(), agreed = true)
+        analytics.resume(PlatformContext(ApplicationProvider.getApplicationContext<Application>()), agreed = true)
         analytics.pageVisible(AnalyticsPage.Payment)
     }
     private fun codeFetchCount() = analyticsBackend.events.count { it.first == "payment_code_fetched" }

@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.data.TestDirectories
 import com.mercury.yktwx.data.feeApiFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
 import android.app.Application
@@ -35,7 +36,7 @@ class DisplayCacheRecoveryTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val store = ViewModelStore()
     private val gate = CompletableDeferred<Unit>()
-    private val cache by lazy { DisplayCache(folder.root, { b, _ -> b }, { b, _ -> b }) }
+    private val cache by lazy { DisplayCache(TestDirectories(folder.root), { b, _ -> b }, { b, _ -> b }) }
     private class MemoryVault : Vault {
         var owner: String? = "fake-owner"
         var savedSession: Session? = Session("fake-token", Long.MAX_VALUE)
@@ -126,7 +127,7 @@ class DisplayCacheRecoveryTest {
     @Test fun logoutRevokesADisplayReadAlreadyDecodingOnDisk() = runBlocking {
         val decoding = CountDownLatch(1)
         val finish = CountDownLatch(1)
-        val slowCache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ ->
+        val slowCache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ ->
             decoding.countDown()
             check(finish.await(5, TimeUnit.SECONDS))
             bytes
@@ -200,7 +201,7 @@ class DisplayCacheRecoveryTest {
         val selectedReads = AtomicInteger()
         val hiddenReads = AtomicInteger()
         var clock = 10_000L
-        val slowCache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ ->
+        val slowCache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ ->
             if (holdCache.get()) {
                 decoding.countDown()
                 check(finish.await(30, TimeUnit.SECONDS))

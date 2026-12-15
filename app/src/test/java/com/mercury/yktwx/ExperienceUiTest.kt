@@ -1,5 +1,7 @@
 package com.mercury.yktwx
 
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import com.mercury.yktwx.ui.themeSettingsFixture
 import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
@@ -32,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -142,7 +144,7 @@ class ExperienceUiTest {
     @Test fun detailAndStatisticsKeepSeparateReadingPositions() {
         val base = PreviewData.billState()
         var state by mutableStateOf(base.copy(items = (0 until 45).map { index ->
-            val date = LocalDate.now().minusDays(index.toLong()).toString() + " 12:00:00"
+            val date = com.mercury.yktwx.platform.currentLocalDate().minus(index, kotlinx.datetime.DateTimeUnit.DAY).toString() + " 12:00:00"
             base.items.first().copy(orderId = "bill-$index", effectTime = date, bookTime = date)
         }))
         content { bill(state) }
@@ -195,8 +197,8 @@ class ExperienceUiTest {
     }
 
     @Test fun trendPointHasExactValuesAndAllCategoriesAreAvailable() {
-        val date = LocalDate.of(2026, 10, 1)
-        content { Column { DailyBillChart(listOf(BillDailyPoint(date, 100), BillDailyPoint(date.plusDays(1), 200)), BillDateMode.Month)
+        val date = LocalDate(2026, 10, 1)
+        content { Column { DailyBillChart(listOf(BillDailyPoint(date, 100), BillDailyPoint(date.plus(1, kotlinx.datetime.DateTimeUnit.DAY), 200)), BillDateMode.Month)
             CategoryDonutChart((1..8).map { BillCategory("分类$it", it * 100L) }, 2) } }
         val plot = compose.onNodeWithTag("bill-trend-plot")
         val bounds = plot.fetchSemanticsNode().boundsInRoot
@@ -231,8 +233,8 @@ class ExperienceUiTest {
     fun trendSelectionStaysInsideThePlotAtEdgesWithLargeTextInBothThemes() {
         var dark by mutableStateOf(false)
         var mode by mutableStateOf(BillDateMode.Month)
-        var points by mutableStateOf(listOf(BillDailyPoint(LocalDate.of(2026, 10, 1), 0),
-            BillDailyPoint(LocalDate.of(2026, 10, 31), 123456)))
+        var points by mutableStateOf(listOf(BillDailyPoint(LocalDate(2026, 10, 1), 0),
+            BillDailyPoint(LocalDate(2026, 10, 31), 123456)))
         compose.setContent {
             val density = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(LocalInspectionMode provides true,
@@ -266,7 +268,7 @@ class ExperienceUiTest {
         capture("trend-selection-narrow-dark")
         compose.runOnIdle {
             mode = BillDateMode.Year
-            points = listOf(BillDailyPoint(LocalDate.of(2026, 12, 1), 123456))
+            points = listOf(BillDailyPoint(LocalDate(2026, 12, 1), 123456))
         }
         compose.onNodeWithTag("bill-trend-selection").assertDoesNotExist()
         plot.performTouchInput { click(center) }

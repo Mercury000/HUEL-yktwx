@@ -67,7 +67,6 @@ class NavigationRailBackUiTest {
         verifyRailSelection(style = 1, navigationStyle = 2)
 
     private fun verifyRailSelection(style: Int = 0, navigationStyle: Int = 0) {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(compose.activity).apply {
             setNavTransitionStyle(style)
             setFloatingStyle(navigationStyle)
@@ -103,7 +102,6 @@ class NavigationRailBackUiTest {
     }
 
     @Test fun changingNavigationFromThemeKeepsTheOpenPageAndAllNavigationOptions() {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(compose.activity)
         val payments = paymentViewModelFixture(compose.activity.application).apply { initialize(true) }
         val bills = billViewModelFixture(compose.activity.application).apply { initialize(true) }
@@ -135,7 +133,6 @@ class NavigationRailBackUiTest {
     }
 
     @Test fun padGlassTabsKeepScanInThePaymentHeaderAndIosKeepsItBesideTheBottomBar() {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(compose.activity).apply {
             setFloatingStyle(2)
             setGlassStyle(true)
@@ -195,7 +192,6 @@ class NavigationRailBackUiTest {
     }
 
     @Test fun resizingWithASecondaryPageKeepsItsScrollAndComposition() {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(compose.activity)
         val payments = paymentViewModelFixture(compose.activity.application).apply { initialize(true) }
         val bills = billViewModelFixture(compose.activity.application).apply { initialize(true) }
@@ -235,7 +231,6 @@ class NavigationRailBackUiTest {
     }
 
     private fun verifyPredictiveReturn(style: Int = 0) {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(compose.activity).apply { setNavTransitionStyle(style) }
         val payments = paymentViewModelFixture(compose.activity.application).apply { initialize(true) }
         val bills = billViewModelFixture(compose.activity.application).apply { initialize(true) }

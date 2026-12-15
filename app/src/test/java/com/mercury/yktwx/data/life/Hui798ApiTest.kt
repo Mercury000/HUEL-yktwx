@@ -4,7 +4,6 @@ import com.mercury.yktwx.data.testHttpClients
 import kotlinx.serialization.json.*
 import com.mercury.yktwx.data.*
 import com.mercury.yktwx.data.HttpFixture
-import com.mercury.yktwx.data.AppHttp
 import com.mercury.yktwx.data.fixtureHui798Api
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -205,6 +204,21 @@ class Hui798ApiTest {
         for (status in listOf(401, 403)) {
             val expiredApi = fixtureHui798Api("https://fixture.test/api/v1", "", { url -> Response(url, "", status, missingErrorBody = true) })
             try { expiredApi.status("fixture-device", "fixture-token"); fail() } catch (e: Hui798Exception) { assertTrue(e.loginExpired) }
+        }
+    }
+    @Test fun httpStatusTakesPrecedenceOverAnUnreadableErrorBody() = runBlocking {
+        for (status in listOf(401, 403, 503)) {
+            val api = fixtureHui798Api("https://fixture.test/api/v1", "") { url ->
+                object : HttpFixture(url) {
+                    override fun statusCode() = status
+                    override fun errorBodyStream(): InputStream = throw java.io.IOException("broken error body")
+                }
+            }
+            val failure = runCatching { api.accountStatus("fixture-token") }.exceptionOrNull() as Hui798Exception
+            val expired = status == 401 || status == 403
+            assertEquals(expired, failure.loginExpired)
+            assertFalse(failure.rejected)
+            assertEquals(if (expired) "慧生活798登录已失效，请重新登录" else "连接失败，请稍后重试", failure.message)
         }
     }
     @Test fun qrDomainRoutesBothPlatformsAndKeepsBareSerialCompatibility() {

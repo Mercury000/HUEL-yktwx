@@ -45,7 +45,6 @@ class HallPreviewTest {
     }
     private fun settings(): ThemeSettings {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         return themeSettingsFixture(app).apply { setTheme(1); setFloating(true); setFloatingStyle(1) }
     }
     private fun back() {

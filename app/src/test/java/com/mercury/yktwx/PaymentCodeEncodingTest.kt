@@ -7,11 +7,25 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import com.mercury.yktwx.ui.components.PaymentCodeFormat
 import com.mercury.yktwx.ui.components.encodePaymentCode
+import com.mercury.yktwx.ui.components.renderPaymentCodeBitmap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PaymentCodeEncodingTest {
+    @Test fun invalidDataAndUnsupportedFormatsKeepTheOriginalEncodingErrors() {
+        assertThrows(IllegalArgumentException::class.java) {
+            encodePaymentCode("123", BarcodeFormat.AZTEC, 900, 900)
+        }
+        for (format in PaymentCodeFormat.entries) {
+            assertThrows(IllegalArgumentException::class.java) {
+                renderPaymentCodeBitmap("", format, 900, 900)
+            }
+        }
+    }
+
     @Test fun paymentCodesMatchPreviousMatricesAndDecodeAtNormalAndEnlargedSizes() {
         val codes = listOf(
             "00000000000000000000",

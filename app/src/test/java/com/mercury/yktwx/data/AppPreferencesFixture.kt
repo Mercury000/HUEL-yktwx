@@ -1,5 +1,6 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.data.digestHex
 import android.content.SharedPreferences
 import androidx.datastore.core.DataStore
 import com.mercury.yktwx.BuildConfig
@@ -7,10 +8,10 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.WeakHashMap
 
-internal class MemoryPreferences(initial: AppPreferences = AppPreferences(legacyMigrated = true)) : DataStore<AppPreferences> {
+internal class MemoryPreferences(initial: AppPreferences = AppPreferences()) : DataStore<AppPreferences> {
     val values = MutableStateFlow(initial)
     private val lock = Mutex()
     var failure: Exception? = null
@@ -34,17 +35,17 @@ internal fun updateStoreFixture(
     identity: SharedPreferences, key: String,
     policyKey: String = BuildConfig.APPLICATION_ID,
     installedVersion: Int = BuildConfig.VERSION_CODE,
-    now: () -> Instant = Instant::now,
+    now: () -> Instant = kotlin.time.Clock.System::now,
     verifyCached: ((String, String) -> UpdateRelease)? = null,
 ): UpdateCheckStore {
     val verifier: (String, String) -> UpdateRelease = verifyCached ?: { body, _ -> checkNotNull(manifests[body]) }
     val owner = if (policyKey == "package") BuildConfig.APPLICATION_ID else policyKey
     val repository = updateFixtures.getOrPut(identity) {
-        appPreferencesRepositoryFixture(MemoryPreferences(AppPreferences(legacyMigrated = true,
+        appPreferencesRepositoryFixture(MemoryPreferences(AppPreferences(
             updateChannel = if (key.contains(":beta:")) "beta" else "stable")),
             CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { body, channel ->
-                verifier(body, channel) to if (body in manifests) sha256(body.toByteArray()) else
-                    sha256(java.util.Base64.getDecoder().decode(parseObject(body).stringValue("payload")))
+                verifier(body, channel) to if (body in manifests) digestHex(body.toByteArray()) else
+                    digestHex(java.util.Base64.getDecoder().decode(parseObject(body).stringValue("payload")))
             }
     }
     val version = Regex("^v([1-9][0-9]*)$").matchEntire(key)?.groupValues?.get(1)?.toInt() ?: installedVersion
@@ -58,7 +59,7 @@ internal fun UpdateCheckStore.cacheRelease(release: UpdateRelease?) = runBlockin
     val normalized = release.copy(packageName = BuildConfig.APPLICATION_ID, policyRevision = 1,
         signedManifest = body, expiresAt = Instant.parse("2099-01-01T00:00:00Z"))
     manifests[body] = normalized
-    acceptPolicy(normalized.channel, normalized, sha256(body.toByteArray()))
+    acceptPolicy(normalized.channel, normalized, digestHex(body.toByteArray()))
 }
 
 internal fun appPreferencesRepositoryFixture(store: DataStore<AppPreferences>, scope: CoroutineScope,

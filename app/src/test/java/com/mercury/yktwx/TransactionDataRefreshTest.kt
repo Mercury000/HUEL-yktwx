@@ -28,7 +28,7 @@ import org.robolectric.annotation.LooperMode
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** Delayed read replicas, including delays longer than all automatic retries; no real payments. */
 @RunWith(RobolectricTestRunner::class)
@@ -101,7 +101,7 @@ class TransactionDataRefreshTest {
             return if (categoriesUpdated) listOf(BillCategory("示例消费", categoriesAmount)) else emptyList()
         }
         override suspend fun billTrend(token: String, type: Int, filter: BillDateFilter): List<BillDailyPoint> {
-            read("trend"); return if (trendUpdated) listOf(BillDailyPoint(LocalDate.now(), 100)) else emptyList()
+            read("trend"); return if (trendUpdated) listOf(BillDailyPoint(com.mercury.yktwx.platform.currentLocalDate(), 100)) else emptyList()
         }
         override suspend fun billRanking(token: String, type: Int, timeFrom: String, timeTo: String, limit: Int): List<BillRecord> {
             read("ranking"); return if (rankingUpdated) listOf(old) else emptyList()

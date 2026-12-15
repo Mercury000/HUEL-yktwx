@@ -48,7 +48,6 @@ class CardServiceUiTest {
     private lateinit var settings: ThemeSettings
     @Before fun setup() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         settings = themeSettingsFixture(context)
     }
     private fun screenshot(name: String) {

@@ -144,6 +144,7 @@ class PaymentCodeScreenshotUiTest {
         awaitListening(true)
         compose.waitUntil(5_000) { compose.onNodeWithContentDescription("付款二维码").isDisplayed() }
         compose.onNodeWithContentDescription("付款二维码").performClick()
+        compose.waitUntil(5_000) { compose.onNodeWithContentDescription("放大的付款二维码").isDisplayed() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("放大的付款二维码").assertIsDisplayed()
         compose.runOnIdle { capture.screenshot() }

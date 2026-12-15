@@ -52,7 +52,6 @@ class LoginUpdateUiTest {
     }
 
     private fun settings(): ThemeSettings {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         return themeSettingsFixture(compose.activity).apply { setTheme(1) }
     }
 

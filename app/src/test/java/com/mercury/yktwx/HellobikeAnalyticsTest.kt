@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.platform.PlatformContext
 import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -24,7 +25,7 @@ class HellobikeAnalyticsTest {
     private val backend = RecordingAnalyticsBackend()
     private val analytics = AppAnalytics(backend)
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
-    @Before fun setup() { Dispatchers.setMain(dispatcher); analytics.resume(context, agreed = true) }
+    @Before fun setup() { Dispatchers.setMain(dispatcher); analytics.resume(PlatformContext(context), agreed = true) }
     @After fun cleanup() { models.clear(); Dispatchers.resetMain() }
     private fun bikeTest(block: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         try { block() } finally { models.clear(); runCurrent() }

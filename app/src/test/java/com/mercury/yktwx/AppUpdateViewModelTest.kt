@@ -31,7 +31,7 @@ class AppUpdateViewModelTest {
         val store = updateStoreFixture(prefs, "v3")
         store.cacheRelease(update.release)
         fun fresh(saved: SavedStateHandle) = AppUpdateViewModel(store = updateStoreFixture(prefs, "v3"),
-            checkUpdate = { count++; update }, installer = appUpdateInstallerFixture(app), now = { time },
+            checkUpdate = { count++; update }, installer = AndroidUpdateInstallerClient(appUpdateInstallerFixture(app)), now = { time },
             analytics = AnalyticsFixtures.from(app), savedState = saved).also { models.put("restore-${models.keys().size}", it) }
         val first = fresh(handle)
         first.configure(false, true, true); runCurrent()
@@ -53,13 +53,13 @@ class AppUpdateViewModelTest {
         val handle = SavedStateHandle()
         val store = updateStoreFixture(prefs, "v3")
         store.cacheRelease(update.release)
-        val first = AppUpdateViewModel(store, { count++; update }, appUpdateInstallerFixture(app), { time },
+        val first = AppUpdateViewModel(store, { count++; update }, AndroidUpdateInstallerClient(appUpdateInstallerFixture(app)), { time },
             AnalyticsFixtures.from(app), handle).also { models.put("first", it) }
         first.configure(false, true, true); runCurrent()
         first.checkManually(); runCurrent(); first.presentIfAllowed(true)
         val restored = handle.recreated(); models.clear()
         store.repository.update { it.copy(updateChannel = "beta") }
-        val next = AppUpdateViewModel(updateStoreFixture(prefs, "v3"), { count++; update }, appUpdateInstallerFixture(app), { time },
+        val next = AppUpdateViewModel(updateStoreFixture(prefs, "v3"), { count++; update }, AndroidUpdateInstallerClient(appUpdateInstallerFixture(app)), { time },
             AnalyticsFixtures.from(app), restored).also { models.put("next", it) }
         next.configure(false, true, true); runCurrent(); next.presentIfAllowed(true)
         assertFalse(next.state.value.visible)
@@ -111,7 +111,7 @@ class AppUpdateViewModelTest {
         fail = false; model.retryLoading(); runCurrent()
         assertFalse(model.state.value.ready)
         assertNull(model.state.value.loadFailure)
-        loaded.complete(AppPreferences(legacyMigrated = true, policies = mapOf("${fixture.request.packageName}:stable" to
+        loaded.complete(AppPreferences(policies = mapOf("${fixture.request.packageName}:stable" to
             AcceptedUpdatePolicy(release.policyRevision, digest, 9, release.versionCode, release.signedManifest))))
         runCurrent()
         assertTrue(model.state.value.ready); assertTrue(model.state.value.required)
@@ -548,7 +548,7 @@ class AppUpdateViewModelTest {
 
     @Test fun ordinaryReleaseExpiringInTheRunningProcessIsClearedAfterAFailedManualCheck() = runTest(dispatcher) {
         var fail = false
-        val expiring = update.copy(release = update.release!!.copy(expiresAt = java.time.Instant.ofEpochMilli(time + 1000)))
+        val expiring = update.copy(release = update.release!!.copy(expiresAt = kotlin.time.Instant.fromEpochMilliseconds(time + 1000)))
         val model = model { if (fail) throw java.io.IOException("offline") else expiring }
         model.configure(true, true, true); runCurrent()
         assertTrue(model.state.value.noticeVisible)

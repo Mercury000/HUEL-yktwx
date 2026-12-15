@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import kotlinx.datetime.plus
 import com.mercury.yktwx.data.yktApiFixture
 import com.mercury.yktwx.ui.themeSettingsFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
@@ -219,11 +220,11 @@ class ContentMotionUiTest {
         var categories by mutableStateOf(emptyList<BillCategory>())
         compose.setContent { AppTheme { Column { DailyBillChart(points, BillDateMode.Month); CategoryDonutChart(categories, 2) } } }
         compose.mainClock.autoAdvance = false
-        val date = java.time.LocalDate.of(2026, 10, 1)
+        val date = kotlinx.datetime.LocalDate(2026, 10, 1)
         repeat(5) {
             compose.runOnIdle { points = listOf(BillDailyPoint(date, 100)); categories = listOf(BillCategory("餐饮", 100)) }
             frames(1)
-            compose.runOnIdle { points = listOf(BillDailyPoint(date, 900), BillDailyPoint(date.plusDays(1), 300)); categories = listOf(BillCategory("超市", 400)) }
+            compose.runOnIdle { points = listOf(BillDailyPoint(date, 900), BillDailyPoint(date.plus(1, kotlinx.datetime.DateTimeUnit.DAY), 300)); categories = listOf(BillCategory("超市", 400)) }
             frames(2)
             compose.runOnIdle { points = emptyList(); categories = emptyList() }
             frames(1)
