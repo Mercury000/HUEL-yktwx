@@ -21,21 +21,21 @@ class AppPreferencesRepositoryTest {
 
     @Test fun retiredScreenshotSettingIsIgnoredWhenLoadingOlderRecords() = runBlocking {
         val output = ByteArrayOutputStream()
-        AppPreferencesSerializer.writeTo(AppPreferences(), output)
+        StreamPreferencesSerializer.writeTo(AppPreferences(), output)
         val record = Json.parseToJsonElement(output.toString(Charsets.UTF_8.name())).jsonObject
         for (oldValue in listOf(true, false)) {
             val oldUi = JsonObject(record.getValue("ui").jsonObject + ("preventScreenshots" to JsonPrimitive(oldValue)))
             val oldRecord = JsonObject(record + ("ui" to oldUi))
-            val decoded = AppPreferencesSerializer.readFrom(ByteArrayInputStream(oldRecord.toString().toByteArray()))
+            val decoded = StreamPreferencesSerializer.readFrom(ByteArrayInputStream(oldRecord.toString().toByteArray()))
             assertEquals(AppPreferences(), decoded)
             val rewritten = ByteArrayOutputStream()
-            AppPreferencesSerializer.writeTo(decoded, rewritten)
+            StreamPreferencesSerializer.writeTo(decoded, rewritten)
             assertFalse(rewritten.toString(Charsets.UTF_8.name()).contains("preventScreenshots"))
         }
     }
     @Test fun persistedWriteWinsOverDelayedOlderObserverEmission() = runTest {
         val emissions = Channel<AppPreferences>(Channel.UNLIMITED)
-        var persisted = AppPreferences(legacyMigrated = true)
+        var persisted = AppPreferences()
         val store = object : DataStore<AppPreferences> {
             override val data = emissions.receiveAsFlow()
             override suspend fun updateData(transform: suspend (AppPreferences) -> AppPreferences): AppPreferences {
@@ -54,7 +54,7 @@ class AppPreferencesRepositoryTest {
 
     @Test fun loadingAndReadFailureNeverExposeAnEmptyPolicyAndCanRetry() = runTest {
         var fail = true
-        val good = AppPreferences(legacyMigrated = true, updateChannel = "beta")
+        val good = AppPreferences(updateChannel = "beta")
         val store = object : DataStore<AppPreferences> {
             override val data = flow { if (fail) throw java.io.IOException("read failed") else emit(good); awaitCancellation() }
             override suspend fun updateData(transform: suspend (AppPreferences) -> AppPreferences) = transform(good)
@@ -76,15 +76,15 @@ class AppPreferencesRepositoryTest {
     @Test fun serializerRoundTripsAndCorruptionIsNeverDefaultReset() = runTest {
         val fixture = SignedUpdateFixture()
         val (release, digest) = fixture.verifier.manifest(fixture.sign(fixture.json().withField("maxForcedVersionCode", 9)), "stable")
-        val data = AppPreferences(legacyMigrated = true, writeRevision = 4, updateChannel = "beta",
+        val data = AppPreferences(writeRevision = 4, updateChannel = "beta",
             roomSelections = mapOf("owner.selection" to setOf("target")),
             ui = UiPreferences(paymentBrightness = false, themeMode = 99, accentMode = -1,
                 floatingBottomBarStyle = 99, navTransitionStyle = 7),
             policies = mapOf("${fixture.request.packageName}:stable" to AcceptedUpdatePolicy(release.policyRevision,
                 digest, 9, release.versionCode, release.signedManifest)))
         val output = ByteArrayOutputStream()
-        AppPreferencesSerializer.writeTo(data, output)
-        val decoded = AppPreferencesSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
+        StreamPreferencesSerializer.writeTo(data, output)
+        val decoded = StreamPreferencesSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
         assertEquals(data, decoded)
         val restored = appPreferencesRepositoryFixture(MemoryPreferences(decoded), backgroundScope, fixture.verifier::manifest)
         runCurrent()
@@ -94,14 +94,14 @@ class AppPreferencesRepositoryTest {
         assertEquals(data.policies, restored.snapshot().policies)
         for (body in listOf("invalid", "[]", "{}", "{} trailing", "{\"schemaVersion\":2}", "{\"writeRevision\":-1}")) {
             assertThrows(androidx.datastore.core.CorruptionException::class.java) { runBlocking {
-                AppPreferencesSerializer.readFrom(ByteArrayInputStream(body.toByteArray()))
+                StreamPreferencesSerializer.readFrom(ByteArrayInputStream(body.toByteArray()))
             } }
         }
     }
 
     @Test fun malformedRecordsReportSafeFieldSpecificReasons() = runTest {
         val output = ByteArrayOutputStream()
-        AppPreferencesSerializer.writeTo(AppPreferences(), output)
+        StreamPreferencesSerializer.writeTo(AppPreferences(), output)
         val valid = Json.parseToJsonElement(output.toString(Charsets.UTF_8.name())).jsonObject
         val cases = listOf(
             Triple("{\"private-marker\":", PreferencesFailureKind.Format, "有效 JSON"),
@@ -115,7 +115,7 @@ class AppPreferencesRepositoryTest {
         )
         for ((body, kind, detail) in cases) {
             val error = assertThrows(androidx.datastore.core.CorruptionException::class.java) { runBlocking {
-                AppPreferencesSerializer.readFrom(ByteArrayInputStream(body.toByteArray()))
+                StreamPreferencesSerializer.readFrom(ByteArrayInputStream(body.toByteArray()))
             } }
             val failure = PreferencesFailure.from(error)
             assertEquals(kind, failure.kind)
@@ -175,8 +175,8 @@ class AppPreferencesRepositoryTest {
         assertNull(updates.cachedRelease())
         assertEquals(accepted.copy(cachedAvailable = false), repository.snapshot().policies.values.single())
         val output = ByteArrayOutputStream()
-        AppPreferencesSerializer.writeTo(repository.snapshot(), output)
-        val decoded = AppPreferencesSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
+        StreamPreferencesSerializer.writeTo(repository.snapshot(), output)
+        val decoded = StreamPreferencesSerializer.readFrom(ByteArrayInputStream(output.toByteArray()))
         val restored = appPreferencesRepositoryFixture(MemoryPreferences(decoded), backgroundScope, fixture.verifier::manifest)
         runCurrent()
         val after = UpdateCheckStore(restored, fixture.request.packageName, 9,
@@ -247,7 +247,7 @@ class AppPreferencesRepositoryTest {
         signature[0] = (signature[0].toInt() xor 1).toByte()
         val tampered = JsonObject(envelope + ("signature" to JsonPrimitive(java.util.Base64.getEncoder().encodeToString(signature)))).toString()
         val policy = AcceptedUpdatePolicy(release.policyRevision, digest, 9, release.versionCode, tampered)
-        val data = AppPreferences(legacyMigrated = true, policies = mapOf("${fixture.request.packageName}:stable" to policy))
+        val data = AppPreferences(policies = mapOf("${fixture.request.packageName}:stable" to policy))
         val store = MemoryPreferences(data)
         val repository = appPreferencesRepositoryFixture(store, backgroundScope, fixture.verifier::manifest)
         runCurrent()
@@ -265,7 +265,7 @@ class AppPreferencesRepositoryTest {
         val good = AcceptedUpdatePolicy(release.policyRevision, digest, 9, release.versionCode, release.signedManifest)
         for ((policy, field) in listOf(good.copy(digest = "b".repeat(64)) to "digest", good.copy(revision = good.revision + 1) to "revision",
             good.copy(versionCode = good.versionCode + 1) to "versionCode", good.copy(forcedBoundary = 8) to "forcedBoundary")) {
-            val data = AppPreferences(legacyMigrated = true, policies = mapOf("${fixture.request.packageName}:stable" to policy))
+            val data = AppPreferences(policies = mapOf("${fixture.request.packageName}:stable" to policy))
             val store = MemoryPreferences(data)
             val repository = appPreferencesRepositoryFixture(store, backgroundScope, fixture.verifier::manifest)
             runCurrent()

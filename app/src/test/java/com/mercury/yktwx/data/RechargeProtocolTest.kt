@@ -1,11 +1,34 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.platform.PlatformDecimal
 import org.junit.Assert.*
 import org.junit.Test
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 class RechargeProtocolTest {
+    @Test fun sharedAmountsMatchAndroidDecimalArithmetic() {
+        val values = listOf("0", "0.00", "0e2", "-0.0009", "0.0009", "-0.005", "0.01", "-0.01", "9.995", "1.20", "99999999999999999999")
+        for (raw in values) {
+            val expected = BigDecimal(raw)
+            val value = PlatformDecimal.parse(raw)
+            assertEquals(expected.signum(), value.signum())
+            assertEquals(expected.setScale(2, RoundingMode.HALF_UP).toPlainString(), value.setScale(2).toPlainString())
+            for (other in values) {
+                val operand = PlatformDecimal.parse(other)
+                assertEquals((expected + BigDecimal(other)).toPlainString(), (value + operand).toPlainString())
+                assertEquals((expected - BigDecimal(other)).toPlainString(), (value - operand).toPlainString())
+            }
+        }
+        assertEquals(12L, PlatformDecimal.parse("12.00").toLongExact())
+        assertEquals(1200L, PlatformDecimal.parse("12.00").toCentsExact())
+        assertTrue(runCatching { PlatformDecimal.parse("0.01").toIntExact() }.isFailure)
+        assertNull(PlatformDecimal.parseOrNull("1e2147483647"))
+        assertNull(PlatformDecimal.parseOrNull("1e-2147483648"))
+    }
+
     private fun pending() = PendingRecharge("123456", "fake-account", "401", 1000, "FAKE-ORDER", "81")
     private fun form(order: String = "FAKE-ORDER", host: String = "wx.tenpay.com", extra: String = ""): String {
         val redirect = URLEncoder.encode("https://yktwx2.huel.edu.cn/payment/?name=result&orderid=" + order + "&payid=81", StandardCharsets.UTF_8)
@@ -47,6 +70,11 @@ class RechargeProtocolTest {
     @Test fun schoolRedirectOnlyExtractsOrderWithoutLeakingToken() {
         val order = RechargeProtocol.orderFromLocation("https://yktwx2.huel.edu.cn/payment/?orderid=FAKE-ORDER&paytypeid=81&paytype=CAMPUSCARD&chooseAccount=false&token=fake-token")
         assertEquals("FAKE-ORDER", order.orderId)
+        assertEquals("FAKE-ORDER", RechargeProtocol.orderFromLocation("/payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD").orderId)
+        assertEquals("FAKE-ORDER", RechargeProtocol.orderFromLocation("/pay%6Dent/?orderid=FAKE-ORDER&paytype=CAMPUSCARD").orderId)
+        rejected { RechargeProtocol.orderFromLocation("${RechargeProtocol.SCHOOL}:443/payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD") }
+        rejected { RechargeProtocol.orderFromLocation(" /payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD") }
+        rejected { RechargeProtocol.orderFromLocation("${RechargeProtocol.SCHOOL}:0/payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD") }
         assertFalse(order.toString().contains("fake-token"))
         rejected { RechargeProtocol.orderFromLocation("https://evil.invalid/payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD") }
         rejected { RechargeProtocol.orderFromLocation("http://yktwx2.huel.edu.cn/payment/?orderid=FAKE-ORDER&paytype=CAMPUSCARD") }

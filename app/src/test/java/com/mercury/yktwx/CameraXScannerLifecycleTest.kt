@@ -17,7 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.mercury.yktwx.ui.AppTheme
 import com.mercury.yktwx.ui.components.DeviceCameraBackend
-import com.mercury.yktwx.ui.components.DeviceScanner
+import com.mercury.yktwx.ui.components.AndroidCameraDeviceScanner
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -63,7 +63,7 @@ class CameraXScannerLifecycleTest {
     }
     @Test fun inactiveScannerDoesNotCreateOrLeakACameraBackend() {
         var active by mutableStateOf(false)
-        compose.setContent { AppTheme { DeviceScanner(active, {}, immersive = true, cameraBackendFactory = factory) } }
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(active, {}, immersive = true, cameraBackendFactory = factory) } }
         compose.waitForIdle()
         assertTrue(cameras.isEmpty())
         compose.runOnIdle { active = true }
@@ -74,7 +74,7 @@ class CameraXScannerLifecycleTest {
         }
     }
     @Test fun previewNeverWaitsForNavigationAndRecognitionAvoidsEntryMotion() {
-        compose.setContent { AppTheme { DeviceScanner(true, {}, immersive = true,
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(true, {}, immersive = true,
             recognitionStartAllowed = false, cameraBackendFactory = factory) } }
         compose.runOnIdle {
             assertEquals(1, previews().size)
@@ -89,7 +89,7 @@ class CameraXScannerLifecycleTest {
     }
     @Test fun fiftyQuickEntriesCancelOldOwnersAndTheirCallbacksAndDeadlines() {
         var active by mutableStateOf(true)
-        compose.setContent { AppTheme { DeviceScanner(active, {}, immersive = true,
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(active, {}, immersive = true,
             recognitionStartAllowed = false, cameraBackendFactory = factory) } }
         repeat(50) {
             compose.runOnIdle { active = false }
@@ -117,7 +117,7 @@ class CameraXScannerLifecycleTest {
         val stack = navBackStackOf(Page.Main)
         compose.setContent { AppTheme {
             NavDisplay(stack) { entry<Page> { page ->
-                if (page == Page.Scanner) DeviceScanner(stack.lastOrNull() == Page.Scanner, {}, immersive = true,
+                if (page == Page.Scanner) AndroidCameraDeviceScanner(stack.lastOrNull() == Page.Scanner, {}, immersive = true,
                     recognitionStartAllowed = !LocalNavTransitionScope.current.isRunning, cameraBackendFactory = factory)
                 else Box(Modifier.fillMaxSize())
             } }
@@ -137,7 +137,7 @@ class CameraXScannerLifecycleTest {
     }
     @Test fun recognitionMotionChangesRetainTheReadyCameraAndView() {
         var allowed by mutableStateOf(true)
-        compose.setContent { AppTheme { DeviceScanner(true, {}, immersive = true,
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(true, {}, immersive = true,
             recognitionStartAllowed = allowed, cameraBackendFactory = factory) } }
         lateinit var initial: View
         compose.runOnIdle { initial = previews().single(); cameras.single().events.previewReady(); allowed = false }
@@ -151,7 +151,7 @@ class CameraXScannerLifecycleTest {
         compose.runOnIdle { assertSame(initial, previews().single()); assertEquals(1, cameras.single().recognition) }
     }
     @Test fun missingFirstFrameTimesOutAndRetryHasItsOwnStateAndOwner() {
-        compose.setContent { AppTheme { DeviceScanner(true, {}, immersive = true, cameraBackendFactory = factory) } }
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(true, {}, immersive = true, cameraBackendFactory = factory) } }
         advanceCameraTime(8_100)
         compose.onNodeWithText("相机启动超时，请重试或输入设备编号").assertExists()
         compose.runOnIdle { assertTrue(previews().isEmpty()); assertEquals(1, cameras.single().closes) }
@@ -166,7 +166,7 @@ class CameraXScannerLifecycleTest {
         compose.onNodeWithText("正在启动相机…").assertDoesNotExist()
     }
     @Test fun backgroundClosesTheOwnerAndResumeUsesANewCamera() {
-        compose.setContent { AppTheme { DeviceScanner(true, {}, immersive = true, cameraBackendFactory = factory) } }
+        compose.setContent { AppTheme { AndroidCameraDeviceScanner(true, {}, immersive = true, cameraBackendFactory = factory) } }
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.waitForIdle()
         assertTrue(previews().isEmpty())

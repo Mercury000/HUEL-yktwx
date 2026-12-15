@@ -1,9 +1,11 @@
 package com.mercury.yktwx
 
+import androidx.compose.ui.graphics.asImageBitmap
+import com.mercury.yktwx.data.TestDirectories
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.net.Uri
+import com.mercury.yktwx.state.AvatarSavedState
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.SavedStateHandle
@@ -27,15 +29,19 @@ import java.util.concurrent.TimeUnit
 class AvatarViewModelTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val directory = Files.createTempDirectory("avatar-model-test").toFile()
-    private val store = LocalAvatarStore(directory)
+    private val store = LocalAvatarStore(TestDirectories(directory))
     private val viewModels = ViewModelStore()
     private var gate: CountDownLatch? = null
     private var entered = CountDownLatch(1)
-    private val uri = Uri.parse("content://fake/photos/avatar")
+    private val uri = "content://fake/photos/avatar"
     private fun image() = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+    private fun imageBytes() = java.io.ByteArrayOutputStream().use { output ->
+        image().compress(Bitmap.CompressFormat.PNG, 100, output)
+        output.toByteArray()
+    }
     private fun model(saved: SavedStateHandle = SavedStateHandle()) = AvatarViewModel(store = store, savedState = saved, decode = {
         entered.countDown(); gate?.await(5, TimeUnit.SECONDS)
-        if (it == uri) image() else error("invalid image")
+        if (it == uri) imageBytes() else error("invalid image")
     }).also { viewModels.put("model-${System.nanoTime()}", it) }
     private fun await(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -89,6 +95,21 @@ class AvatarViewModelTest {
         assertFalse(after.state.value.visible); assertNull(after.state.value.draft)
     }
 
+    @Test fun onlyContentUrisCanBePickedOrRestoredOnAndroid() {
+        val draft = AvatarSavedState(true, "content://fake/photos/my image", 1f, .5f, .5f, 1)
+        assertTrue(draft.valid)
+        val model = model()
+        model.accountChanged("owner"); await { !model.state.value.restoring }
+        model.open()
+        for (invalid in listOf("file:///tmp/photo.jpg", "https://example.org/photo.jpg")) {
+            assertFalse(draft.copy(uri = invalid).valid)
+            model.imagePicked(invalid, model.beginPick()!!)
+            assertNotNull(model.state.value.error)
+            assertFalse(model.state.value.loading)
+            assertEquals(1L, entered.count)
+        }
+    }
+
     @Test fun pendingPickerTokenSurvivesProcessLossAndAnotherOwnerCannotUseIt() {
         val handle = SavedStateHandle(); val before = model(handle)
         before.accountChanged("owner"); await { !before.state.value.restoring }
@@ -116,13 +137,13 @@ class AvatarViewModelTest {
     }
 
     @Test fun cancelAndInvalidImportLeaveThePreviousAvatarUntouched() {
-        val bytes = AvatarImage.encode(image(), AvatarCrop())
+        val bytes = AvatarImage.encode(image().asImageBitmap(), AvatarCrop())
         store.write("fake-owner", bytes)
         val model = model()
         model.accountChanged("fake-owner"); await { !model.state.value.restoring }
         model.open(); model.imagePicked(null, model.beginPick()!!)
         assertFalse(model.state.value.loading)
-        model.imagePicked(Uri.parse("content://fake/invalid"), model.beginPick()!!)
+        model.imagePicked("content://fake/invalid", model.beginPick()!!)
         await { !model.state.value.loading }
         assertNotNull(model.state.value.error); assertArrayEquals(bytes, model.state.value.bytes)
         model.imagePicked(uri, model.beginPick()!!); await { model.state.value.draft != null }
@@ -158,7 +179,7 @@ class AvatarViewModelTest {
 
     @Test fun storageFailureKeepsTheDraftForRetryAndDoesNotReplaceTheAvatar() {
         val blocked = java.io.File(directory, "not-a-directory").apply { writeText("test") }
-        val model = avatarViewModelFixture(app, LocalAvatarStore(blocked)) { image() }
+        val model = avatarViewModelFixture(app, LocalAvatarStore(TestDirectories(blocked))) { imageBytes() }
         viewModels.put("blocked", model)
         model.accountChanged("fake-owner"); await { !model.state.value.restoring }
         model.open(); model.imagePicked(uri, model.beginPick()!!)
@@ -171,7 +192,7 @@ class AvatarViewModelTest {
     }
 
     @Test fun openingBeforeRestoreCannotReplaceAnUnreadAvatarAndPreviewRemainsIsolated() {
-        val bytes = AvatarImage.encode(image(), AvatarCrop())
+        val bytes = AvatarImage.encode(image().asImageBitmap(), AvatarCrop())
         store.write("fake-owner", bytes)
         val model = model()
         synchronized(store) {

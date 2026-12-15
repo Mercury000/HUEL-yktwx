@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.data.TestDirectories
 import com.mercury.yktwx.data.feeApiFixture
 import com.mercury.yktwx.data.yktApiFixture
 import com.mercury.yktwx.ui.themeSettingsFixture
@@ -96,7 +97,7 @@ class NetworkRecoveryNavigationTest {
         val holdCache = AtomicBoolean(false)
         val cacheEntered = CountDownLatch(1)
         val releaseCache = CountDownLatch(1)
-        val cache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ ->
+        val cache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ ->
             if (holdCache.get()) {
                 cacheEntered.countDown()
                 check(releaseCache.await(30, TimeUnit.SECONDS))

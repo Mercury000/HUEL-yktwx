@@ -1,5 +1,6 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.data.digestHex
 import kotlinx.serialization.json.*
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -13,7 +14,7 @@ import java.io.ByteArrayInputStream
 import java.net.URL
 import java.security.KeyPairGenerator
 import java.security.Signature
-import java.time.Instant
+import kotlin.time.Instant
 import java.util.Base64
 
 internal class SignedUpdateFixture {
@@ -28,7 +29,7 @@ internal class SignedUpdateFixture {
     }
     fun pair(json: JsonObject): Pair<String, String> {
         val manifest = sign(json)
-        val hash = sha256(manifest.toByteArray())
+        val hash = digestHex(manifest.toByteArray())
         val pointer = jsonObjectOf("schemaVersion" to (1), "channel" to (json.stringValue("channel")), "policyRevision" to (json.longValue("policyRevision")), "manifestPath" to ("manifests/${json.longValue("policyRevision")}-${hash}.json"), "manifestSha256" to (hash), "expiresAt" to (json.stringValue("expiresAt")))
         return sign(pointer) to manifest
     }
@@ -105,7 +106,7 @@ class AppUpdateApiTest {
         val verifier = UpdateManifestVerifier(publicKey)
         val expected = verifier.manifest(manifest, "beta").first
         // Time is bound to the immutable fixture, so its 90-day expiry cannot age this test out.
-        val instant = checkNotNull(expected.publishedAt).plusSeconds(60)
+        val instant = checkNotNull(expected.publishedAt) + kotlin.time.Duration.parse("60s")
         val prefs = ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences("python-publisher-interoperability", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()
@@ -597,7 +598,7 @@ class AppUpdateApiTest {
         assertThrows(Exception::class.java) { fixture.verifier.manifest(altered.toString(), "stable") }
     }
     @Test fun signedManifestRetainsCertificateFingerprintAndRejectsMalformedValues() {
-        val signer = sha256(byteArrayOf(1))
+        val signer = digestHex(byteArrayOf(1))
         val signed = fixture.sign(fixture.json().withField("signerSha256", signer))
         assertEquals(signer, fixture.verifier.manifest(signed, "stable").first.signerSha256)
         assertNull(fixture.verifier.manifest(fixture.sign(fixture.json()), "stable").first.signerSha256)
@@ -661,8 +662,13 @@ class AppUpdateApiTest {
     @Test fun timestampParsingAndDangerousUrlsAreBounded() {
         val invalidTime = fixture.verifier.manifest(fixture.sign(fixture.json().withField("publishedAt", "not a date")), "stable").first
         assertNull(invalidTime.publishedAt)
-        listOf("http://example.com/a", "https://user@example.com/a", "file:///a", "https://example.com:8080/a")
-            .forEach { url -> assertThrows(Exception::class.java) { httpsUri(url) } }
+        val origin = "https://example.com:443/updates/latest.json?revision=1"
+        for (location in listOf("../manifest.json", "?revision=2", "/releases/v1#notes", "//cdn.example.org/release")) {
+            assertEquals(java.net.URI(origin).resolve(location).toString(), resolveHttps(origin, location))
+        }
+        listOf("http://example.com/a", "https://user@example.com/a", "file:///a", "https://example.com:8080/a",
+            "https://example.com:0/a", "https://a..b/a", "https://example.com/%xy", "https://example.com/a b")
+            .forEach { url -> assertThrows(Exception::class.java) { httpsAddress(url) } }
     }
     @Test fun forcedSignedPolicySurvivesRestartButActualNewInstalledVersionClearsIt() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

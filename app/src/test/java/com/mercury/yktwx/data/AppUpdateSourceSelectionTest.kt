@@ -1,5 +1,6 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.data.digestHex
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
@@ -26,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class AppUpdateSourceSelectionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val bytes = byteArrayOf(0x50, 0x4b, 0x03, 0x04) + "apk-selection-fixture".toByteArray()
-    private val release = UpdateRelease(10, "1.5.0", "更新", "https://github.com/release", sha256 = sha256(bytes),
+    private val release = UpdateRelease(10, "1.5.0", "更新", "https://github.com/release", sha256 = digestHex(bytes),
         size = bytes.size.toLong(), packageName = context.packageName,
         urls = (1..5).map { "https://cdn$it.example.com/app.apk" } + "https://github.com/app.apk")
     private fun candidate() = PackageInfo().apply {
@@ -139,7 +140,7 @@ class AppUpdateSourceSelectionTest {
         val installer = AppUpdateInstaller(context, fixtureUpdateHttp { requests.incrementAndGet(); error("No network expected") })
         installer.apk(release).delete()
         for ((invalid, message) in listOf(
-            release.copy(signerSha256 = sha256(byteArrayOf(2))) to "安装包签名与当前应用不一致",
+            release.copy(signerSha256 = digestHex(byteArrayOf(2))) to "安装包签名与当前应用不一致",
             release.copy(minSdk = 99) to "当前系统不支持此更新，请重新检查",
             release.copy(packageName = "other.app") to "安装包包名不匹配",
             release.copy(versionCode = 9) to "安装包版本不匹配",

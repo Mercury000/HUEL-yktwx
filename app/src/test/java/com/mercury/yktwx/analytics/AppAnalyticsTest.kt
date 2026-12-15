@@ -1,5 +1,6 @@
 package com.mercury.yktwx.analytics
 
+import com.mercury.yktwx.platform.PlatformContext
 import com.mercury.yktwx.ui.usageConsentFixture
 import com.mercury.yktwx.analytics.AnalyticsFixtures
 import android.content.Context
@@ -37,7 +38,7 @@ class AppAnalyticsTest {
         assertNull(analytics.submit(AnalyticsFeature.RechargeSelf))
         assertTrue(backend.events.isEmpty())
 
-        analytics.resume(context, agreed = true)
+        analytics.resume(PlatformContext(context), agreed = true)
         assertEquals(1, backend.initializations)
         assertEquals(1, backend.resumes)
         assertTrue(analytics.active.value)
@@ -46,12 +47,12 @@ class AppAnalyticsTest {
 
     @Test fun startupWithoutConsentWaitsForAcceptance() {
         analytics.initialize(agreed = false)
-        analytics.resume(context, agreed = false)
+        analytics.resume(PlatformContext(context), agreed = false)
         assertEquals(0, backend.initializations)
         assertFalse(analytics.active.value)
         assertNull(analytics.begin())
 
-        analytics.resume(context, agreed = true)
+        analytics.resume(PlatformContext(context), agreed = true)
         assertEquals(1, backend.initializations)
         assertEquals(1, backend.resumes)
         assertTrue(analytics.active.value)
@@ -61,7 +62,7 @@ class AppAnalyticsTest {
         analytics.initialize(agreed = true)
         analytics.initialize(agreed = false)
         analytics.initialize(agreed = true)
-        analytics.resume(context, agreed = true)
+        analytics.resume(PlatformContext(context), agreed = true)
         assertEquals(1, backend.initializations)
         assertEquals(1, backend.disables)
         assertEquals(0, backend.resumes)
@@ -71,16 +72,16 @@ class AppAnalyticsTest {
     }
 
     @Test fun consentAndPreviewGateInitializationAndEveryEvent() {
-        analytics.resume(context, false)
-        analytics.resume(context, true, preview = true)
+        analytics.resume(PlatformContext(context), false)
+        analytics.resume(PlatformContext(context), true, preview = true)
         analytics.submit(AnalyticsFeature.RechargeSelf)
         analytics.pageVisible(AnalyticsPage.BillList)
         analytics.installHandoff()
         assertNull(analytics.begin())
         assertEquals(0, backend.initializations)
         assertTrue(backend.events.isEmpty())
-        analytics.resume(context, true)
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
+        analytics.resume(PlatformContext(context), true)
         assertEquals(1, backend.initializations)
         assertEquals(1, backend.resumes)
         assertTrue(analytics.active.value)
@@ -88,7 +89,7 @@ class AppAnalyticsTest {
 
     @Test fun missingConfigurationCannotManufactureEvents() {
         backend.available = false
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         assertFalse(analytics.active.value)
         assertNull(analytics.submit(AnalyticsFeature.PangguiWater))
         assertEquals(0, backend.resumes)
@@ -96,14 +97,14 @@ class AppAnalyticsTest {
     }
 
     @Test fun pageRecompositionAndPaymentRedisplayDoNotManufactureCodeFetches() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         analytics.pageVisible(AnalyticsPage.Payment)
         repeat(4) { analytics.paymentCodeStatus(true) }
         analytics.paymentCodeStatus(false)
         analytics.paymentCodeStatus(true)
-        analytics.pause(context)
+        analytics.pause(PlatformContext(context))
         analytics.pageVisible(null)
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         analytics.pageVisible(AnalyticsPage.Payment)
         analytics.paymentCodeStatus(true)
         analytics.pageVisible(AnalyticsPage.BillList)
@@ -115,7 +116,7 @@ class AppAnalyticsTest {
     }
 
     @Test fun successfulCodeFetchesCountEachRequestButConsumeEachAttemptOnce() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val first = analytics.begin()
         repeat(3) { analytics.paymentCodeFetched(first) }
         analytics.paymentCodeFetched(analytics.begin())
@@ -125,9 +126,9 @@ class AppAnalyticsTest {
 
     @Test fun codeFetchesRequireAuthorizationAtRequestStartAndRejectRevokedAttempts() {
         analytics.paymentCodeFetched(analytics.begin())
-        analytics.resume(context, true, preview = true)
+        analytics.resume(PlatformContext(context), true, preview = true)
         analytics.paymentCodeFetched(analytics.begin())
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val attempt = analytics.begin()
         analytics.revoke()
         analytics.paymentCodeFetched(attempt)
@@ -135,7 +136,7 @@ class AppAnalyticsTest {
     }
 
     @Test fun continuousCodeFaultIsCountedOnceUntilExplicitRetryOrRecovery() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         analytics.pageVisible(AnalyticsPage.Payment)
         repeat(3) { analytics.paymentCodeStatus(false, AnalyticsError.Network) }
         analytics.retryPaymentCode()
@@ -147,15 +148,15 @@ class AppAnalyticsTest {
     }
 
     @Test fun callbacksFromBeforeRevocationAndPreviewCannotReport() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val first = analytics.begin()
-        analytics.resume(context, true, preview = true)
+        analytics.resume(PlatformContext(context), true, preview = true)
         analytics.loginResult(first, AnalyticsPlatform.Campus)
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val second = analytics.begin()
         analytics.revoke()
         analytics.downloadResult(second)
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         assertNull(analytics.begin())
         assertEquals(1, backend.disables)
         assertTrue(backend.events.isEmpty())
@@ -165,7 +166,7 @@ class AppAnalyticsTest {
         AnalyticsFixtures.instance = analytics
         val consent = usageConsentFixture(context)
         consent.accept()
-        analytics.resume(context, consent.accepted)
+        analytics.resume(PlatformContext(context), consent.accepted)
         val attempt = analytics.submit(AnalyticsFeature.RechargeSelf)
         consent.revoke()
         analytics.operationFailed(attempt, AnalyticsFeature.RechargeSelf, AnalyticsError.Auth)
@@ -175,7 +176,7 @@ class AppAnalyticsTest {
     }
 
     @Test fun preflightFailureAndDuplicateTerminalCallbacksAreExcluded() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val attempt = analytics.begin()
         analytics.operationFailed(attempt, AnalyticsFeature.Hui798Water, AnalyticsError.Business)
         assertTrue(backend.events.isEmpty())
@@ -185,9 +186,9 @@ class AppAnalyticsTest {
     }
 
     @Test fun backgroundCannotStartEventsButCanFinishAnAuthorizedDownload() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         val attempt = analytics.begin()
-        analytics.pause(context)
+        analytics.pause(PlatformContext(context))
         assertNull(analytics.submit(AnalyticsFeature.Network))
         analytics.downloadResult(attempt)
         analytics.downloadResult(attempt, AnalyticsError.Network)
@@ -195,10 +196,10 @@ class AppAnalyticsTest {
     }
 
     @Test fun updateDiscoveryIsDeduplicatedForAContinuousForeground() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         repeat(3) { analytics.updateAvailable(analytics.begin(), "1.2.0", "stable") }
-        analytics.pause(context)
-        analytics.resume(context, true)
+        analytics.pause(PlatformContext(context))
+        analytics.resume(PlatformContext(context), true)
         analytics.updateAvailable(analytics.begin(), "1.2.0", "stable")
         analytics.updateAvailable(analytics.begin(), "https://private.invalid", "stable")
         analytics.updateAvailable(analytics.begin(), "1.2.0", "private-channel")
@@ -209,7 +210,7 @@ class AppAnalyticsTest {
     }
 
     @Test fun catalogueContainsOnlyTheTwentyOneDesignedEventsAndBoundedProperties() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         AnalyticsFeature.entries.filter { it.event != null }.forEach { analytics.submit(it) }
         analytics.pageVisible(AnalyticsPage.Payment)
         analytics.paymentCodeFetched(analytics.begin())
@@ -231,15 +232,19 @@ class AppAnalyticsTest {
         assertEquals(AnalyticsError.Network, AnalyticsError.from(NetworkFailure("private-account-and-token")))
         assertEquals(AnalyticsError.Auth, AnalyticsError.from(InvalidCredentials()))
         assertEquals(AnalyticsError.Timeout, AnalyticsError.from(SocketTimeoutException("private-url")))
+        assertEquals(AnalyticsError.Timeout, AnalyticsError.from(NetworkFailure(cause = SocketTimeoutException())))
+        assertEquals(AnalyticsError.Network, AnalyticsError.from(java.io.IOException("timeout")))
+        assertEquals(AnalyticsError.Network, AnalyticsError.from(java.io.InterruptedIOException("timeout")))
+        assertEquals(AnalyticsError.Unknown, AnalyticsError.from(IllegalStateException("timeout")))
         assertThrows(CancellationException::class.java) { AnalyticsError.from(CancellationException()) }
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         analytics.loginResult(analytics.begin(), AnalyticsPlatform.Campus, AnalyticsError.from(NetworkFailure("private-account-and-token")))
         assertFalse(backend.events.toString().contains("private"))
         assertTrue(UsageNotice.text.contains("友盟+ U-App 统计 SDK"))
     }
 
     @Test fun statisticsFailureDoesNotEscapeIntoBusinessCode() {
-        analytics.resume(context, true)
+        analytics.resume(PlatformContext(context), true)
         backend.failEvents = true
         analytics.submit(AnalyticsFeature.RechargeSelf)
         analytics.downloadResult(analytics.begin())

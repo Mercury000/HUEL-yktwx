@@ -1,5 +1,6 @@
 package com.mercury.yktwx.data
 
+import com.mercury.yktwx.data.digestHex
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.Signature
@@ -21,7 +22,7 @@ import java.net.URL
 class AppUpdateInstallerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val bytes = "real-apk-byte-fixture".toByteArray()
-    private val release = UpdateRelease(10, "1.5.0", "更新", "https://github.com/release", sha256 = sha256(bytes),
+    private val release = UpdateRelease(10, "1.5.0", "更新", "https://github.com/release", sha256 = digestHex(bytes),
         size = bytes.size.toLong(), packageName = context.packageName,
         urls = (1..5).map { "https://cdn$it.example.com/app.apk" } + "https://github.com/app.apk")
     private fun info(packageName: String = context.packageName, version: Long = 10, signature: ByteArray = byteArrayOf(1)): PackageInfo = PackageInfo().apply {
@@ -122,9 +123,9 @@ class AppUpdateInstallerTest {
         val file = installer.apk(release)
         file.writeBytes(bytes)
         shadowOf(context.packageManager).setPackageArchiveInfo(file.absolutePath, info())
-        installer.verify(release.copy(signerSha256 = sha256(byteArrayOf(1))))
+        installer.verify(release.copy(signerSha256 = digestHex(byteArrayOf(1))))
         val error = assertThrows(UpdateApkIdentityFailure::class.java) {
-            runBlocking { installer.verify(release.copy(signerSha256 = sha256(byteArrayOf(2)))) }
+            runBlocking { installer.verify(release.copy(signerSha256 = digestHex(byteArrayOf(2)))) }
         }
         assertEquals("安装包签名与更新清单不一致", error.message)
         assertFalse(file.exists())

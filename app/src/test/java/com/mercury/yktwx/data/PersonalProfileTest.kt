@@ -84,6 +84,7 @@ class PersonalProfileTest {
     @Test fun avatarOnlyAcceptsSchoolMinioPaths() {
         assertEquals("/minio/avatar.png", ProfileApi.avatarPath("https://yktwx2.huel.edu.cn/minio/avatar.png"))
         listOf("https://example.com/minio/avatar.png", "//example.com/minio/avatar.png", "http://yktwx2.huel.edu.cn/minio/avatar.png",
+            "HTTPS://yktwx2.huel.edu.cn/minio/avatar.png",
             "https://yktwx2.huel.edu.cn:8443/minio/avatar.png", "https://user@yktwx2.huel.edu.cn/minio/avatar.png",
             "/minio/../secret", "/minio/%2e%2e/secret", "/minio/a.png?token=private", "/minio/a.png#private", "/user/profile", "").forEach {
             assertNull("Rejected avatar: $it", ProfileApi.avatarPath(it))

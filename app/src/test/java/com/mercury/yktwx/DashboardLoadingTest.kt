@@ -42,7 +42,6 @@ class DashboardLoadingTest {
 
     private fun settings(): ThemeSettings {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         return themeSettingsFixture(app)
     }
 
@@ -171,7 +170,7 @@ class DashboardLoadingTest {
     }
 
     @Test fun statisticsUseActualChartHeightAndDoNotUseTheTrendAsAnUnfinishedTotal() {
-        val period = BillDateFilter.month(java.time.YearMonth.of(2026, 10))
+        val period = BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue(2026, 10))
         var state by mutableStateOf(BillStatsState(period = period, loading = true))
         var scale by mutableFloatStateOf(1f)
         compose.setContent {

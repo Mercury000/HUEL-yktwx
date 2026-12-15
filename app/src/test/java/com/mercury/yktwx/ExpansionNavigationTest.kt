@@ -38,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
@@ -270,7 +270,7 @@ class ExpansionNavigationTest {
     }
 
     @Test fun lastRankingRowExpandsAndReturnsAfterItsSourceIncludesTheBottomInset() {
-        val period = BillDateFilter(BillDateMode.Month, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30))
+        val period = BillDateFilter(BillDateMode.Month, LocalDate(2026, 11, 1), LocalDate(2026, 11, 30))
         val stats = PreviewData.billStats(period, 2)
         val state = PreviewData.billState(period).copy(statsVisible = true, stats = stats)
         val routes = navBackStackOf(AppRoute.Main)
@@ -326,8 +326,8 @@ class ExpansionNavigationTest {
     }
 
     @Test fun rankingSourceUsesTheStatisticsPeriodWhenItDiffersFromTheList() {
-        val listPeriod = BillDateFilter(BillDateMode.Month, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30))
-        val statisticsPeriod = BillDateFilter(BillDateMode.Year, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
+        val listPeriod = BillDateFilter(BillDateMode.Month, LocalDate(2026, 11, 1), LocalDate(2026, 11, 30))
+        val statisticsPeriod = BillDateFilter(BillDateMode.Year, LocalDate(2026, 1, 1), LocalDate(2026, 12, 31))
         val state = PreviewData.billState(listPeriod).copy(statsVisible = true, stats = BillStatsState(period = statisticsPeriod))
         val record = state.items.first()
         assertEquals(BillPeriod.from(statisticsPeriod), billDetailRoute(record, state).bill.period)

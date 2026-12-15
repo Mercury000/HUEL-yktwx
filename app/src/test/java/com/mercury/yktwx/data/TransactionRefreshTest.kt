@@ -7,10 +7,26 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionRefreshTest {
+    @Test fun recentReadsAndWritesKeepTheirTransactionBaselineWhenTheCacheIsFull() = runTest {
+        val refresh = TransactionRefresh(this, needsRefresh = { false }, isReading = { false }, retry = {})
+        val baseline = refresh.started()
+        repeat(32) { refresh.observe(baseline, "period-$it", 0) }
+        assertFalse(refresh.needsRead("period-0"))
+        assertEquals(100L, refresh.cacheReadAt("period-1", 100L))
+        refresh.observe(baseline, "period-2", 1)
+        refresh.invalidate()
+        assertTrue(refresh.pending("period-3"))
+        val read = refresh.started()
+        refresh.observe(read, "period-32", 2)
+        repeat(5) { refresh.observe(read, "period-$it", 2) }
+        repeat(4) { assertFalse("period-$it", refresh.pending("period-$it")) }
+        assertTrue(refresh.pending("period-4"))
+    }
+
     @Test fun failedUpdatedEndpointsKeepProgressAndRecoverIndependently() = runTest {
         val refresh = TransactionRefresh(this, needsRefresh = { false }, isReading = { false }, retry = {})
         val baseline = refresh.started()
@@ -201,12 +217,12 @@ class TransactionRefreshTest {
         lateinit var refresh: TransactionRefresh
         refresh = TransactionRefresh(this, needsRefresh = { false }, isReading = { false }, retry = {})
         refresh.observe(refresh.started(), "october", 100L)
-        refresh.invalidate(LocalDate.of(2026, 10, 31))
+        refresh.invalidate(LocalDate(2026, 10, 31))
         val read = refresh.started()
         refresh.observe(read, "september", 200L)
         assertTrue(refresh.pending("october")); assertTrue(refresh.pending("september"))
-        assertTrue(refresh.affects(BillDateFilter.month(java.time.YearMonth.of(2026, 10))))
-        assertFalse(refresh.affects(BillDateFilter.month(java.time.YearMonth.of(2026, 9))))
+        assertTrue(refresh.affects(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue(2026, 10))))
+        assertFalse(refresh.affects(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue(2026, 9))))
         refresh.observe(read, "september", 200L)
         assertTrue(refresh.pending("september"))
     }

@@ -1,10 +1,11 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.platform.decodeAvatarSourceImage
+import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.graphics.Paint
 import com.mercury.yktwx.data.AvatarCrop
 import com.mercury.yktwx.data.AvatarImage
@@ -16,7 +17,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -29,7 +29,7 @@ class AvatarImageTest {
 
     @Test fun exportedCropMatchesThePannedZoomedPreviewAndHasBoundedStorage() {
         val source = splitImage()
-        val bytes = AvatarImage.encode(source, AvatarCrop(2f, .75f, .5f))
+        val bytes = AvatarImage.encode(source.asImageBitmap(), AvatarCrop(2f, .75f, .5f))
         val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)!!
         assertEquals(512, image.width); assertEquals(512, image.height)
         assertTrue(bytes.size <= LocalAvatarStore.MaxBytes)
@@ -40,7 +40,7 @@ class AvatarImageTest {
 
     @Test fun unadjustedCropIsCenteredAndNeverStretchesTheImage() {
         val source = splitImage()
-        val bytes = AvatarImage.encode(source, AvatarCrop())
+        val bytes = AvatarImage.encode(source.asImageBitmap(), AvatarCrop())
         val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)!!
         assertTrue(Color.red(image.getPixel(30, 256)) > 240)
         assertTrue(Color.blue(image.getPixel(480, 256)) > 240)
@@ -61,9 +61,8 @@ class AvatarImageTest {
         val source = Bitmap.createBitmap(4096, 1024, Bitmap.Config.ARGB_8888)
         val bytes = ByteArrayOutputStream().use { source.compress(Bitmap.CompressFormat.PNG, 100, it); it.toByteArray() }
         source.recycle()
-        val image = AvatarImage.decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
+        val image = checkNotNull(decodeAvatarSourceImage(bytes))
         assertEquals(2048, image.width); assertEquals(512, image.height)
-        image.recycle()
     }
 
     @Test fun detailedImageStillFitsThePerAccountBudget() {
@@ -71,11 +70,11 @@ class AvatarImageTest {
         val random = java.util.Random(1)
         source.setPixels(IntArray(512 * 512) { Color.rgb(random.nextInt(256), random.nextInt(256), random.nextInt(256)) },
             0, 512, 0, 0, 512, 512)
-        assertTrue(AvatarImage.encode(source, AvatarCrop()).size <= LocalAvatarStore.MaxBytes)
+        assertTrue(AvatarImage.encode(source.asImageBitmap(), AvatarCrop()).size <= LocalAvatarStore.MaxBytes)
         source.recycle()
     }
 
     @Test fun malformedImageIsRejected() {
-        assertThrows(Exception::class.java) { AvatarImage.decode(ImageDecoder.createSource(ByteBuffer.wrap(byteArrayOf(1, 2, 3)))) }
+        assertThrows(Exception::class.java) { decodeAvatarSourceImage(byteArrayOf(1, 2, 3)) }
     }
 }

@@ -19,7 +19,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h480dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h480dp-xxhdpi",
+    instrumentedPackages = ["androidx.core.splashscreen"], shadows = [StartupSplashShadow::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityConfigurationTest {
     @get:Rule val compose = createEmptyComposeRule()

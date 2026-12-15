@@ -4,6 +4,7 @@ import com.mercury.yktwx.data.yktApiFixture
 import com.mercury.yktwx.ui.usageConsentFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
 import com.mercury.yktwx.analytics.AnalyticsFixtures
+import com.mercury.yktwx.platform.PlatformContext
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
@@ -16,6 +17,8 @@ import com.mercury.yktwx.analytics.RecordingAnalyticsBackend
 import com.mercury.yktwx.analytics.UmengAnalyticsBackend
 import com.mercury.yktwx.data.*
 import com.mercury.yktwx.preview.UiPreview
+import com.mercury.yktwx.preview.requested
+import com.mercury.yktwx.preview.lostRequested
 import com.mercury.yktwx.ui.UsageConsent
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -74,7 +77,7 @@ class UiPreviewIsolationTest {
             assertEquals("", BuildConfig.UMENG_APP_KEY)
             assertEquals("", BuildConfig.UMENG_CHANNEL)
             val analytics = AppAnalytics(UmengAnalyticsBackend(app))
-            analytics.resume(app, agreed = true)
+            analytics.resume(PlatformContext(app), agreed = true)
             assertFalse(analytics.active.value)
             assertNull(analytics.submit(AnalyticsFeature.RechargeSelf))
         }
@@ -87,14 +90,14 @@ class UiPreviewIsolationTest {
         val analytics = AppAnalytics(backend)
         repeat(2) {
             analytics.initialize(agreed = true)
-            analytics.resume(app, agreed = true)
+            analytics.resume(PlatformContext(app), agreed = true)
             assertFalse(analytics.active.value)
             assertNull(analytics.begin())
             assertNull(analytics.submit(AnalyticsFeature.RechargeSelf))
-            analytics.pause(app)
+            analytics.pause(PlatformContext(app))
         }
         analytics.revoke()
-        analytics.resume(app, agreed = true)
+        analytics.resume(PlatformContext(app), agreed = true)
         assertFalse(analytics.active.value)
     }
 
@@ -107,30 +110,31 @@ class UiPreviewIsolationTest {
         val backend = RecordingAnalyticsBackend()
         val analytics = AppAnalytics(backend)
         val application = app as YktApplication
-        val originalAnalytics = application.analytics
-        val originalConsent = application.consent
-        application.analytics = analytics
+        val graph = application.appKoin
+        val originalAnalytics = graph.get<AppAnalytics>()
+        val originalConsent = graph.get<UsageConsent>()
         try {
+            graph.declare(analytics, allowOverride = true)
             prefs.edit().clear().putString("accepted_hash", "outdated-notice").commit()
-            application.consent = usageConsentFixture(app)
-            app.onCreate()
+            graph.declare(usageConsentFixture(app), allowOverride = true)
+            application.onCreate()
             assertEquals(0, backend.initializations)
 
             usageConsentFixture(app).accept()
-            application.consent = usageConsentFixture(app)
-            app.onCreate()
+            graph.declare(usageConsentFixture(app), allowOverride = true)
+            application.onCreate()
             assertEquals(1, backend.initializations)
             assertEquals(0, backend.resumes)
             assertFalse(analytics.active.value)
             assertNull(analytics.begin())
             assertTrue(backend.events.isEmpty())
 
-            analytics.resume(app, agreed = usageConsentFixture(app).accepted)
+            analytics.resume(PlatformContext(app), agreed = usageConsentFixture(app).accepted)
             assertEquals(1, backend.initializations)
             assertEquals(1, backend.resumes)
         } finally {
-            application.analytics = originalAnalytics
-            application.consent = originalConsent
+            graph.declare(originalAnalytics, allowOverride = true)
+            graph.declare(originalConsent, allowOverride = true)
             prefs.edit().clear().commit()
         }
     }

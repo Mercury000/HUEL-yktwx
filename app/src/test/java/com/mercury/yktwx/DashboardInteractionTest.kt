@@ -46,7 +46,6 @@ class DashboardInteractionTest {
 
     @Before fun setup() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         settings = themeSettingsFixture(app)
     }
 

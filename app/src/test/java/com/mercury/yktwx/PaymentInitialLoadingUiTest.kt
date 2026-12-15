@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.data.TestDirectories
 import com.mercury.yktwx.ui.themeSettingsFixture
 import com.mercury.yktwx.data.accountRepositoryFixture
 import android.os.Looper
@@ -75,7 +76,7 @@ class PaymentInitialLoadingUiTest {
                 return PaymentBatch(listOf("00000000000000000000"), 60, account)
             }
         }
-        val cache = DisplayCache(folder.root, { bytes, _ -> bytes }, { bytes, _ -> bytes })
+        val cache = DisplayCache(TestDirectories(folder.root), { bytes, _ -> bytes }, { bytes, _ -> bytes })
         val repository = accountRepositoryFixture(service, vault, displayCache = cache)
         if (cached) runBlocking {
             repository.username()

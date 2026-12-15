@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import com.mercury.yktwx.data.life.LifePaymentLaunch
+import com.mercury.yktwx.platform.platformRememberExternalPaymentLauncher
 import com.mercury.yktwx.ui.components.LifePaymentEffect
 import org.junit.Assert.*
 import org.junit.Rule
@@ -23,6 +24,43 @@ import org.robolectric.annotation.Config
 class LifePaymentEffectTest {
     @get:Rule val compose = createComposeRule()
     private data class Launch(val code: Int, val contract: ActivityResultContract<*, *>, val input: LifePaymentLaunch)
+
+    @Test fun failedLaunchClearsOnlyItsPendingRequestAndDoesNotSwallowErrors() {
+        val returns = mutableListOf<Pair<Long, String?>>()
+        val fatal = AssertionError("registry failure")
+        var lastCode = 0
+        val registry = object : ActivityResultRegistry() {
+            override fun <Input, Output> onLaunch(requestCode: Int, contract: ActivityResultContract<Input, Output>,
+                input: Input, options: ActivityOptionsCompat?) {
+                lastCode = requestCode
+                if ((input as LifePaymentLaunch).id > 2L) throw fatal
+                throw IllegalStateException("launch unavailable")
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        var request by mutableStateOf(LifePaymentLaunch(1, "alipay", "mock-order", "13"))
+        lateinit var launcher: (LifePaymentLaunch) -> Boolean
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                LifePaymentEffect(request, true, { true }, { id, status -> returns += id to status })
+                launcher = platformRememberExternalPaymentLauncher { _, _ -> fail("Unexpected result") }
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(listOf(1L to "launch_failed"), returns)
+            registry.dispatchResult(lastCode, Activity.RESULT_CANCELED, null)
+            request = LifePaymentLaunch(2, "union", "mock-tn", "52")
+        }
+        compose.runOnIdle {
+            registry.dispatchResult(lastCode, Activity.RESULT_CANCELED, null)
+            assertEquals(listOf(1L to "launch_failed", 2L to "launch_failed"), returns)
+            for (method in listOf("13", "52")) {
+                assertSame(fatal, assertThrows(AssertionError::class.java) {
+                    launcher(LifePaymentLaunch(3, "order", "mock", method))
+                })
+            }
+        }
+    }
 
     @Test fun sdkContractsRouteOnceAndMissingResultRetainsTheOriginalRequestId() {
         val launches = mutableListOf<Launch>()

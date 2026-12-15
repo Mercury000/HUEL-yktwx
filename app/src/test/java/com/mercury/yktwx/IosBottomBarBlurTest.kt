@@ -41,8 +41,6 @@ class IosBottomBarBlurTest {
     private lateinit var settings: ThemeSettings
 
     @Before fun setup() {
-        compose.activity.getSharedPreferences("ui_settings", android.content.Context.MODE_PRIVATE)
-            .edit().clear().commit()
         settings = themeSettingsFixture(compose.activity).apply {
             setTheme(1)
             setFloating(true)

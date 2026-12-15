@@ -2,6 +2,7 @@ package com.mercury.yktwx.data
 
 import com.mercury.yktwx.data.life.Hui798Api
 import com.mercury.yktwx.data.life.LifeDeviceApi
+import com.mercury.yktwx.platform.*
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -33,9 +34,9 @@ internal abstract class HttpFixture(val url: URL) {
     open fun close() {}
 }
 
-internal fun fixtureHttp(respond: (URL) -> HttpFixture): Call.Factory {
+internal fun fixtureHttp(respond: (URL) -> HttpFixture): KtorTransport {
     val active = ConcurrentHashMap<Call, HttpFixture>()
-    return testHttpClients.service.newBuilder()
+    val client = testHttpClients.service.newBuilder()
         .eventListener(object : EventListener() {
             override fun canceled(call: Call) { active[call]?.close() }
         })
@@ -73,6 +74,7 @@ internal fun fixtureHttp(respond: (URL) -> HttpFixture): Call.Factory {
                 Response.Builder().request(fixture.request).protocol(Protocol.HTTP_1_1).code(status).message("Fixture")
                     .apply {
                         fixture.header("Location")?.let { header("Location", it) }
+                        fixture.contentLength().takeIf { it >= 0L }?.let { header("Content-Length", it.toString()) }
                         (fixture.header("Content-Type") ?: fixture.contentType())?.let { header("Content-Type", it) }
                     }
                     .body(object : ResponseBody() {
@@ -85,6 +87,7 @@ internal fun fixtureHttp(respond: (URL) -> HttpFixture): Call.Factory {
                 throw error
             }
         }.build()
+    return client.asTransport(HttpPolicy.Service)
 }
 
 internal fun fixtureYktApi(respond: (URL) -> HttpFixture) = yktApiFixture(fixtureHttp(respond))

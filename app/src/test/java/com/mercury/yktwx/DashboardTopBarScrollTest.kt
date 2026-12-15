@@ -48,7 +48,6 @@ class DashboardTopBarScrollTest {
 
     @Test fun dashboardTitlesCollapseToCenterAndStillAllowPullRefresh() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app)
         val payment = PreviewData.paymentState(false)
         val bills = PreviewData.billState()

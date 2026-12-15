@@ -20,15 +20,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-@dagger.hilt.android.testing.HiltAndroidTest
-@dagger.hilt.android.testing.UninstallModules(com.mercury.yktwx.di.PreferencesModule::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(application = dagger.hilt.android.testing.HiltTestApplication::class, sdk = [35], qualifiers = "zh-rCN-w360dp-h740dp-xxhdpi")
+@Config(application = StartupApplication::class, sdk = [35], qualifiers = "zh-rCN-w360dp-h740dp-xxhdpi",
+    instrumentedPackages = ["androidx.core.splashscreen"], shadows = [StartupSplashShadow::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PreferencesStartupTest {
-    @get:Rule(order = 0) val hilt = dagger.hilt.android.testing.HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createEmptyComposeRule()
-    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val app = ApplicationProvider.getApplicationContext<StartupApplication>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val loaded = CompletableDeferred<AppPreferences>()
     private var fail = false
@@ -36,14 +34,13 @@ class PreferencesStartupTest {
         override val data = flow { if (fail) throw java.io.IOException("temporary read failure"); emit(loaded.await()); awaitCancellation() }
         override suspend fun updateData(transform: suspend (AppPreferences) -> AppPreferences) = transform(loaded.await())
     }
-    @dagger.hilt.android.testing.BindValue
     internal lateinit var preferences: AppPreferencesRepository
     private var scenario: ActivityScenario<MainActivity>? = null
     private lateinit var activity: MainActivity
 
     private fun launch() {
         preferences = appPreferencesRepositoryFixture(store, scope)
-        hilt.inject()
+        app.preferences = preferences
         scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario!!.onActivity { activity = it }
         compose.waitForIdle()
@@ -63,13 +60,14 @@ class PreferencesStartupTest {
         scenario!!.moveToState(Lifecycle.State.CREATED)
         scenario!!.moveToState(Lifecycle.State.RESUMED)
         assertFalse(protected()); assertFalse(hasBusinessModel())
-        loaded.complete(AppPreferences(legacyMigrated = true))
+        loaded.complete(AppPreferences())
         compose.waitUntil(5_000) {
             shadowOf(Looper.getMainLooper()).idle()
             compose.onAllNodesWithTag("preferences-entry").fetchSemanticsNodes().isEmpty()
         }
         compose.waitForIdle()
         assertFalse(protected()); assertTrue(hasBusinessModel())
+        compose.onNodeWithContentDescription("开始设置").assertIsDisplayed().performClick()
         compose.onNodeWithTag("usage-notice-body").assertExists()
     }
     @Test fun failedReadAndReadyConsentEntryAllowScreenshots() {
@@ -79,7 +77,7 @@ class PreferencesStartupTest {
         compose.onNodeWithText("temporary read failure", substring = true).assertDoesNotExist()
         assertFalse(protected()); assertFalse(hasBusinessModel())
         fail = false
-        loaded.complete(AppPreferences(legacyMigrated = true))
+        loaded.complete(AppPreferences())
         compose.onNodeWithText("重试").performClick()
         compose.waitUntil(5_000) {
             shadowOf(Looper.getMainLooper()).idle()

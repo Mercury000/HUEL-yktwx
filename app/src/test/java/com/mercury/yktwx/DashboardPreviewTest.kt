@@ -39,7 +39,6 @@ class DashboardPreviewTest {
 
     @Test fun dashboardScreensAndExactDormTargets() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app)
         settings.setTheme(1)
         settings.setFloating(true)
@@ -134,7 +133,6 @@ class DashboardPreviewTest {
     }
     @Test fun restrictedMineStatusHasDistinctAccent() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app)
         settings.setTheme(1); settings.setFloating(true); settings.setFloatingStyle(1)
         val payment = paymentViewModelFixture(app)

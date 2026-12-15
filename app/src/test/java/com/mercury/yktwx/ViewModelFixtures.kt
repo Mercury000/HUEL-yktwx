@@ -1,11 +1,10 @@
 package com.mercury.yktwx
 
+import com.mercury.yktwx.platform.PlatformContext
 import com.mercury.yktwx.data.appUpdateInstallerFixture
 import com.mercury.yktwx.ui.testPreferences
 import com.mercury.yktwx.analytics.AnalyticsFixtures
 import android.app.Application
-import android.graphics.Bitmap
-import android.net.Uri
 import com.mercury.yktwx.analytics.AppAnalytics
 import com.mercury.yktwx.data.*
 import com.mercury.yktwx.data.life.*
@@ -19,11 +18,11 @@ internal fun appUpdateViewModelFixture(
     installer: AppUpdateInstaller = appUpdateInstallerFixture(app),
     now: () -> Long = System::currentTimeMillis,
 ): AppUpdateViewModel =
-    AppUpdateViewModel(store = store, checkUpdate = checkUpdate, installer = installer, now = now, analytics = AnalyticsFixtures.from(app))
+    AppUpdateViewModel(store = store, checkUpdate = checkUpdate, installer = AndroidUpdateInstallerClient(installer), now = now, analytics = AnalyticsFixtures.from(app))
 
 internal fun avatarViewModelFixture(
-    app: Application, store: LocalAvatarStore = LocalAvatarStore(app),
-    decode: (Uri) -> Bitmap = { AvatarImage.decode(app.contentResolver, it) },
+    app: Application, store: LocalAvatarStore = LocalAvatarStore(PlatformContext(app)),
+    decode: (String) -> ByteArray = AvatarDecoder(PlatformContext(app))::readBytes,
 ): AvatarViewModel =
     AvatarViewModel(store = store, decode = decode)
 

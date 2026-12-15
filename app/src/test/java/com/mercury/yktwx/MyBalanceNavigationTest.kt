@@ -107,7 +107,7 @@ class MyBalanceNavigationTest {
         }
         // Adjacent tab composition must not start the independent balance read.
         assertEquals(0, balanceReads)
-        compose.onNode(hasText("账单") and hasClickAction()).performClick()
+        compose.onNode(hasText("账单") and hasClickAction()).performClick().assertIsSelected()
         compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); billReads == 1 }
         compose.onNode(hasText("我的") and hasClickAction()).performClick()
         compose.waitForIdle()

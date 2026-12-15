@@ -7,6 +7,8 @@ import android.net.NetworkInfo
 import android.net.Network
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.mercury.yktwx.platform.PlatformContext
+import com.mercury.yktwx.ui.allowOnlineEntry
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,14 +105,18 @@ class NetworkMonitorTest {
 
     @Test fun missingDefaultNetworkMeansOffline() {
         offline()
-        assertEquals(false, networkState(app))
-        assertFalse(networkAvailable(app))
+        val monitor = AndroidNetworkMonitor(app)
+        assertEquals(false, monitor.state.value.online)
+        assertEquals(false, monitor.refresh().online)
+        assertFalse(allowOnlineEntry(PlatformContext(app), monitor.state.value.online))
     }
 
     @Test fun anActiveNetworkWithInternetCapabilityMeansOnline() {
         online()
-        assertEquals(true, networkState(app))
-        assertTrue(networkAvailable(app))
+        val monitor = AndroidNetworkMonitor(app)
+        assertEquals(true, monitor.state.value.online)
+        assertEquals(true, monitor.refresh().online)
+        assertTrue(allowOnlineEntry(PlatformContext(app), monitor.state.value.online))
     }
 
     @Test fun staticMonitorPublishesStateAndEpoch() {

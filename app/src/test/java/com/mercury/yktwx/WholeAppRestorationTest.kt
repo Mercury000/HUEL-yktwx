@@ -15,25 +15,33 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h480dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h480dp-xxhdpi",
+    instrumentedPackages = ["androidx.core.splashscreen"], shadows = [StartupSplashShadow::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WholeAppRestorationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test fun newActivityRestoresScannerManualDraftWithoutIdentifyingDevice() {
         val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("ui_preview", true)
-        var controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup().visible()
+        val host = Robolectric.buildActivity(MainActivity::class.java, intent).setup().visible()
+        val scan = compose.onNodeWithTag("main-floating-scan")
+        compose.waitUntil(10_000) { runCatching { scan.assertIsEnabled() }.isSuccess }
+        scan.performClick()
+        val request = shadowOf(host.get()).nextStartedActivityForResult
+        assertEquals(ScannerActivity::class.java.name, request.intent.component?.className)
+        val model = ViewModelProvider(host.get())[LifeDevicesViewModel::class.java]
+        host.pause().stop()
+        var controller = Robolectric.buildActivity(ScannerActivity::class.java, request.intent).setup().visible()
         try {
-            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("payment-scan-button").assertIsEnabled() }.isSuccess }
-            compose.onNodeWithTag("payment-scan-button").performClick()
             compose.onNodeWithText("输入设备编号").performClick()
             compose.onNodeWithTag("life-device-serial").performTextReplacement("12345")
             compose.onNodeWithText("识别设备").assertIsNotEnabled()
-            val oldModel = ViewModelProvider(controller.get())[LifeDevicesViewModel::class.java]
+            val oldScanner = controller.get()
             val saved = Bundle()
             compose.runOnIdle { controller.pause().saveInstanceState(saved).stop().destroy() }
             val restored = Parcel.obtain().let { parcel ->
@@ -44,16 +52,21 @@ class WholeAppRestorationTest {
                     requireNotNull(parcel.readBundle(MainActivity::class.java.classLoader))
                 } finally { parcel.recycle() }
             }
-            controller = Robolectric.buildActivity(MainActivity::class.java, intent).create(restored).start().resume().visible()
+            controller = Robolectric.buildActivity(ScannerActivity::class.java, request.intent).create(restored).start().resume().visible()
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("life-device-serial").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("life-device-serial").assertTextContains("12345")
             compose.onNodeWithText("识别设备").assertIsNotEnabled()
-            val model = ViewModelProvider(controller.get())[LifeDevicesViewModel::class.java]
-            assertNotSame(oldModel, model)
-            assertTrue(model.state.value.scanning)
+            assertNotSame(oldScanner, controller.get())
+            compose.onNodeWithTag("life-device-page").assertIsDisplayed()
+            assertFalse(controller.get().isFinishing)
+            assertNull(shadowOf(controller.get()).resultIntent)
+            assertNull(model.state.value.scannedSerial)
             assertNull(model.state.value.device)
             assertNull(model.state.value.paymentLaunch)
-        } finally { controller.pause().stop().destroy() }
+        } finally {
+            controller.pause().stop().destroy()
+            host.destroy()
+        }
     }
 
     @Test fun newActivityAndViewModelsRestoreTypedRoutesSelectedTabAndThemeScroll() {

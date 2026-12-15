@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -86,7 +86,7 @@ class BillViewModelTest {
         await { !model.state.value.stats.restoringDisplay }
         model.selectStatsType(1)
         await { !model.state.value.stats.restoringDisplay }
-        model.selectDate(BillDateFilter.month(java.time.YearMonth.from(model.state.value.dateFilter.start).minusMonths(1)))
+        model.selectDate(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue.from(model.state.value.dateFilter.start).minusMonths(1)))
         await { !model.state.value.stats.restoringDisplay }
         model.refresh(); model.refreshStats(); model.loadMore()
         assertEquals(listReads, service.requests)
@@ -410,14 +410,14 @@ class BillViewModelTest {
         model.refresh()
         assertTrue(model.state.value.refreshing)
         await { service.requests == 1 }
-        val nextMonth = java.time.YearMonth.from(model.state.value.dateFilter.start).minusMonths(1)
+        val nextMonth = com.mercury.yktwx.platform.YearMonthValue.from(model.state.value.dateFilter.start).minusMonths(1)
         model.selectDate(BillDateFilter.month(nextMonth))
         assertFalse(model.state.value.refreshing)
         assertTrue(model.state.value.loading)
         await { service.requests == 2 }
         service.requestGate.complete(Unit)
         await { model.state.value.loaded }
-        assertEquals(nextMonth, java.time.YearMonth.from(model.state.value.dateFilter.start))
+        assertEquals(nextMonth, com.mercury.yktwx.platform.YearMonthValue.from(model.state.value.dateFilter.start))
         assertEquals(listOf(originalMonth, nextMonth.atDay(1).toString()), service.requestMonths)
     }
     @Test fun firstPageSummaryCountsAndTypesStartTogether() {
@@ -458,7 +458,7 @@ class BillViewModelTest {
         assertEquals(listOf(BillCategory("收入分类", 1200)), model.state.value.stats.categories)
         assertEquals(calls, service.statsRequests.size)
 
-        val next = BillDateFilter.month(java.time.YearMonth.from(original.start).minusMonths(1))
+        val next = BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue.from(original.start).minusMonths(1))
         service.categories = listOf(BillCategory("其他月份", 2000))
         model.selectDate(next); await { !model.state.value.stats.loading }
         val beforeReturn = service.statsRequests.size
@@ -563,7 +563,7 @@ class BillViewModelTest {
         assertEquals(BillListUpdate.Restore, model.state.value.listUpdate)
         assertTrue(model.state.value.animatedOrderIds.isEmpty())
 
-        model.selectDate(BillDateFilter.month(java.time.YearMonth.from(original.start).minusMonths(1)))
+        model.selectDate(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue.from(original.start).minusMonths(1)))
         await { model.state.value.loaded && !model.state.value.loading }
         val beforeDateReturn = service.requests
         model.selectDate(original)
@@ -588,7 +588,7 @@ class BillViewModelTest {
         service.items = (0..200).map { record.copy(orderId = "record-$it") }
         service.requestGate.complete(Unit)
         model.refresh(); await { model.state.value.loaded }
-        model.selectDate(BillDateFilter.month(java.time.YearMonth.from(original.start).minusMonths(1)))
+        model.selectDate(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue.from(original.start).minusMonths(1)))
         await { model.state.value.loaded }
         val before = service.requests
         model.selectDate(original); await { model.state.value.loaded }
@@ -625,7 +625,7 @@ class BillViewModelTest {
         loadExistingBills()
         val original = model.state.value.dateFilter
         model.openStats(); await { model.state.value.stats.loaded && !model.state.value.stats.loading }
-        model.selectDate(BillDateFilter.month(java.time.YearMonth.from(original.start).minusMonths(1)))
+        model.selectDate(BillDateFilter.month(com.mercury.yktwx.platform.YearMonthValue.from(original.start).minusMonths(1)))
         await { !model.state.value.stats.loading }
         model.selectDate(original)
         val before = service.requests
@@ -808,7 +808,7 @@ class BillViewModelTest {
         service.requests = 0
         service.requestRanges.clear()
 
-        model.selectDate(BillDateFilter.range(LocalDate.of(2026, 9, 3), LocalDate.of(2026, 10, 2)))
+        model.selectDate(BillDateFilter.range(LocalDate(2026, 9, 3), LocalDate(2026, 10, 2)))
 
         await { model.state.value.loaded && service.requests == 1 }
         assertEquals(listOf("2026-09-03" to "2026-10-02"), service.requestRanges)
@@ -825,7 +825,7 @@ class BillViewModelTest {
         model.openStats()
         await { model.state.value.stats.loaded }
         val listCalls = service.requests
-        val range = BillDateFilter.range(LocalDate.of(2026, 8, 12), LocalDate.of(2026, 9, 7))
+        val range = BillDateFilter.range(LocalDate(2026, 8, 12), LocalDate(2026, 9, 7))
         model.selectDate(range)
         await { model.state.value.stats.loaded }
         assertTrue(model.state.value.statsVisible)

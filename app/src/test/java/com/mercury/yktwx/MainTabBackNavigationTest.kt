@@ -34,7 +34,6 @@ class MainTabBackNavigationTest {
 
     @Before fun setup() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         settings = themeSettingsFixture(context)
         val payments = paymentViewModelFixture(compose.activity.application)
         val bills = billViewModelFixture(compose.activity.application)

@@ -6,9 +6,8 @@ import com.mercury.yktwx.ui.components.updateMarkdownBlocks
 import com.mercury.yktwx.ui.components.updateNotesForDisplay
 import org.junit.Assert.*
 import org.junit.Test
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class UpdatePresentationTest {
     @Test fun releasePleaseLinkedVersionHeadingIsHiddenAndEntryLinksRemain() {
@@ -63,13 +62,10 @@ class UpdatePresentationTest {
         assertTrue(notes.text.contains("• 修复和优化"))
         assertTrue(notes.text.contains("[代码](https://example.com/code)"))
     }
-    @Test fun publicationTimeUsesDeviceZoneAndLocaleInsteadOfRawTransportValue() {
+    @Test fun publicationTimeUsesDeviceZoneAndChineseDateInsteadOfRawTransportValue() {
         val instant = Instant.parse("2026-11-01T00:00:00Z")
-        val chinese = updatePublishedTime(instant, ZoneId.of("Asia/Shanghai"), Locale.CHINA)!!
-        val american = updatePublishedTime(instant, ZoneId.of("America/New_York"), Locale.US)!!
-        assertTrue(chinese.contains("08:00"))
-        assertNotEquals(chinese, american)
-        assertFalse(chinese.contains("T00")); assertFalse(chinese.endsWith("Z"))
+        assertEquals("2026年11月1日 08:00", updatePublishedTime(instant, TimeZone.of("Asia/Shanghai")))
+        assertEquals("2026年10月31日 20:00", updatePublishedTime(instant, TimeZone.of("America/New_York")))
         assertNull(updatePublishedTime(null))
     }
 }

@@ -2,7 +2,6 @@ package com.mercury.yktwx.data.life
 
 import com.mercury.yktwx.data.testHttpClients
 import com.mercury.yktwx.data.HttpFixture
-import com.mercury.yktwx.data.AppHttp
 import com.mercury.yktwx.data.fixtureLifeDeviceApi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

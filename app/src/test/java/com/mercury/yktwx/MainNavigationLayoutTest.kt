@@ -45,7 +45,6 @@ class MainNavigationLayoutTest {
         code = "00000000000000000000", secondsLeft = 60)
 
     @Before fun setup() {
-        compose.activity.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         settings = themeSettingsFixture(compose.activity)
     }
 

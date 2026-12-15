@@ -1,5 +1,6 @@
 package com.mercury.yktwx
 
+import androidx.compose.ui.graphics.asImageBitmap
 import com.mercury.yktwx.ui.themeSettingsFixture
 import com.mercury.yktwx.ui.usageConsentFixture
 import android.content.Context
@@ -89,7 +90,6 @@ class DarkModeAuditTest {
 
     @Test fun dashboardPagesAcrossThemes() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app).apply { setTheme(1); setFloating(true); setFloatingStyle(1) }
         val payment = paymentViewModelFixture(app).apply { initialize(true) }
         val bills = billViewModelFixture(app).apply { initialize(true) }
@@ -104,7 +104,6 @@ class DarkModeAuditTest {
 
     @Test fun billPagesAndProfileIcons() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app).apply { setTheme(2); setFloating(true); setFloatingStyle(1) }
         val payment = paymentViewModelFixture(app).apply { initialize(true) }
         val bills = billViewModelFixture(app).apply { initialize(true) }
@@ -199,7 +198,7 @@ class DarkModeAuditTest {
                     SideEffect { originalLightFill = lightFill }
                     Scaffold {
                         Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-                            AvatarEditor(avatar, AvatarUiState(owner = "fictional", visible = true, draft = draft), null, true)
+                            AvatarEditor(avatar, AvatarUiState(owner = "fictional", visible = true, draft = draft.asImageBitmap()), null, true)
                         }
                     }
                 }
@@ -277,7 +276,6 @@ class DarkModeAuditTest {
 
     @Test fun navigationPagesAndTheirOverlays() {
         val app = compose.activity.application
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().clear().commit()
         val settings = themeSettingsFixture(app).apply { setTheme(2); setFloating(true); setFloatingStyle(1) }
         val payment = paymentViewModelFixture(app).apply { initialize(true) }
         val bills = billViewModelFixture(app).apply { initialize(true) }
@@ -382,7 +380,7 @@ class DarkModeAuditTest {
                                 0 -> LoginPage(PaymentUiState()) { _, _ -> }
                                 1 -> LoginPage(PaymentUiState(error = "账号或密码错误"), consent) { _, _ -> }
                                 2 -> UsageNoticeSheet(true, {}, onAgree = {})
-                                3 -> AvatarEditor(avatar, AvatarUiState(owner = "fictional", visible = true, draft = draft), null, true)
+                                3 -> AvatarEditor(avatar, AvatarUiState(owner = "fictional", visible = true, draft = draft.asImageBitmap()), null, true)
                                 4 -> PaymentPage(lost, settings, 0.dp, {})
                                 5 -> PaymentPage(PaymentUiState(needsLogin = false, busy = true, username = "fictional"), settings, 0.dp, {})
                                 6 -> PaymentPage(PaymentUiState(needsLogin = false, username = "fictional", error = "网络连接失败"), settings, 0.dp, {})

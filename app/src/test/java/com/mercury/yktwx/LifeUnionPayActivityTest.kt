@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import com.mercury.yktwx.data.life.LifePaymentLaunch
+import com.mercury.yktwx.data.life.unionPayResult
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +19,11 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LifeUnionPayActivityTest {
+    @Test fun onlyRecognizedSdkResultsAreNormalized() {
+        for (status in listOf("success", "cancel", "fail")) assertEquals(status, unionPayResult(status.uppercase()))
+        for (status in listOf(null, "", "unknown", "9000", "success ", "launch_failed")) assertNull(unionPayResult(status))
+    }
+
     @Test fun contractPassesTnUnchangedAndReturnsOriginalRequestIdentity() {
         val contract = LifeUnionPayContract()
         val request = LifePaymentLaunch(7, "wash-52", "202611071234567890123", "52")

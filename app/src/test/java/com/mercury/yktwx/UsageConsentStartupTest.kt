@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.mercury.yktwx.data.*
 import com.mercury.yktwx.data.life.LifeProvider
 import com.mercury.yktwx.ui.UsageConsent
+import com.mercury.yktwx.ui.ThemeSettings
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.*
@@ -35,16 +36,13 @@ import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-@dagger.hilt.android.testing.HiltAndroidTest
-@dagger.hilt.android.testing.UninstallModules(com.mercury.yktwx.di.RepositoryModule::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(application = dagger.hilt.android.testing.HiltTestApplication::class, sdk = [35], qualifiers = "zh-rCN-w360dp-h740dp-xxhdpi",
+@Config(application = StartupApplication::class, sdk = [35], qualifiers = "zh-rCN-w360dp-h740dp-xxhdpi",
     instrumentedPackages = ["androidx.core.splashscreen"], shadows = [StartupSplashShadow::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class UsageConsentStartupTest {
-    @get:Rule(order = 0) val hilt = dagger.hilt.android.testing.HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createEmptyComposeRule()
-    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val app = ApplicationProvider.getApplicationContext<StartupApplication>()
     private var scenario: ActivityScenario<MainActivity>? = null
     private var requests = 0
     private var clears = 0
@@ -80,20 +78,22 @@ class UsageConsentStartupTest {
             return CampusCard(account, "校园卡", "fictional-user", false, false, 0)
         }
     }
-    @dagger.hilt.android.testing.BindValue
     internal lateinit var repository: AccountRepository
 
     @Before fun prepare() {
         repository = accountRepositoryFixture(service, vault)
         app.getSharedPreferences("usage_consent", Context.MODE_PRIVATE).edit().clear().commit()
-        app.getSharedPreferences("ui_settings", Context.MODE_PRIVATE).edit().putBoolean("automatic_updates", false).commit()
         val connectivity = app.getSystemService(ConnectivityManager::class.java)
         shadowOf(connectivity).setActiveNetworkInfo(ShadowNetworkInfo.newInstance(
             NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true))
         val capabilities = ShadowNetworkCapabilities.newInstance()
         shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         shadowOf(connectivity).setNetworkCapabilities(connectivity.activeNetwork, capabilities)
-        hilt.inject()
+        app.repository = repository
+        app.preferences = appPreferencesRepositoryFixture(
+            MemoryPreferences(AppPreferences(ui = UiPreferences(automaticUpdates = false))),
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
+        )
     }
     @After fun cleanup() {
         restorationGate?.countDown()
@@ -217,13 +217,14 @@ class UsageConsentStartupTest {
         compose.onNodeWithText("下一步").assertIsEnabled().performClick()
         compose.onNodeWithText("选择外观").assertIsDisplayed()
         compose.onNodeWithTag("oobe-balance-card").assertIsDisplayed()
-        val floating = activity.settings.floatingBottomBar.value
+        val settings = app.appKoin.get<ThemeSettings>()
+        val floating = settings.floatingBottomBar.value
         compose.onNode(hasText("悬浮导航") and hasClickAction()).performScrollTo().performClick()
-        compose.waitUntil(5_000) { activity.settings.floatingBottomBar.value != floating }
+        compose.waitUntil(5_000) { settings.floatingBottomBar.value != floating }
         compose.onNodeWithText("完成设置").performClick()
         compose.onNodeWithText("设置完成").assertIsDisplayed()
         compose.onNodeWithText("进入财小通").performClick()
-        compose.waitUntil(5_000) { !usageConsentFixture(app).setupPending && !activity.consent.setupPending }
+        compose.waitUntil(5_000) { !usageConsentFixture(app).setupPending && !app.consent.setupPending }
         compose.onNodeWithTag("oobe-accounts").assertDoesNotExist()
         scenario!!.close()
         val reopened = launch()
@@ -233,7 +234,7 @@ class UsageConsentStartupTest {
         listOf("life-login-notice", "hui798-login-notice", "hellobike-login-notice").forEach {
             compose.onNodeWithTag(it).assertDoesNotExist()
         }
-        assertEquals(!floating, reopened.settings.floatingBottomBar.value)
+        assertEquals(!floating, app.appKoin.get<ThemeSettings>().floatingBottomBar.value)
         assertTrue(usageConsentFixture(app).accepted)
         assertEquals(0, clears)
     }
@@ -263,6 +264,7 @@ class UsageConsentStartupTest {
         assertEquals(0, clears)
         accept()
         compose.waitUntil(5_000) { shadowOf(Looper.getMainLooper()).idle(); payments.state.value.code != null }
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("付款二维码").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("付款二维码").assertIsDisplayed()
         assertFalse(payments.state.value.needsLogin)
@@ -288,7 +290,8 @@ class UsageConsentStartupTest {
         compose.runOnIdle { restorationGate!!.countDown() }
         compose.waitUntil(5_000) {
             shadowOf(Looper.getMainLooper()).idle()
-            !payments.state.value.restoringLogin && payments.state.value.code != null
+            !payments.state.value.restoringLogin && payments.state.value.code != null &&
+                compose.onAllNodesWithContentDescription("付款二维码").fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("付款二维码").assertIsDisplayed()

@@ -7,8 +7,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.URL
 import java.net.URLDecoder
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlinx.datetime.LocalDate
+import com.mercury.yktwx.platform.YearMonthValue
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -101,7 +101,7 @@ class BillApiTest {
         fake.api.billSummary("fake-token", "2026-10-01", "2026-10-31")
         fake.api.billTypes("fake-token")
         fake.api.billCategories("fake-token", 2, "2026-10-01", "2026-10-31")
-        fake.api.billTrend("fake-token", 2, BillDateFilter.month(YearMonth.of(2026, 10)))
+        fake.api.billTrend("fake-token", 2, BillDateFilter.month(YearMonthValue(2026, 10)))
         fake.api.billTrend("fake-token", 2, BillDateFilter.year(2026))
 
         assertEquals("/berserker-search/statistics/turnover/count", fake.calls[0].url.path)
@@ -173,12 +173,12 @@ class BillApiTest {
         assertEquals(listOf("超市", "餐饮"), categories.map { it.name })
         assertEquals(1000, categories[0].amountCents)
 
-        val daily = fake.api.billTrend("fake-token", 2, BillDateFilter.month(YearMonth.of(2026, 10)))
-        assertEquals(listOf(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 2)), daily.map { it.date })
+        val daily = fake.api.billTrend("fake-token", 2, BillDateFilter.month(YearMonthValue(2026, 10)))
+        assertEquals(listOf(LocalDate(2026, 10, 1), LocalDate(2026, 10, 2)), daily.map { it.date })
         assertEquals(listOf(300L, 500L), daily.map { it.amountCents })
 
         val yearly = fake.api.billTrend("fake-token", 2, BillDateFilter.year(2026))
-        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2)), yearly.map { YearMonth.from(it.date) })
+        assertEquals(listOf(YearMonthValue(2026, 1), YearMonthValue(2026, 2)), yearly.map { YearMonthValue.from(it.date) })
         assertEquals(listOf(1000L, 2000L), yearly.map { it.amountCents })
     }
 
