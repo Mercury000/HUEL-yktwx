@@ -1,0 +1,85 @@
+name: CaiXiaoTong
+packages:
+  UMCommon:
+    url: https://github.com/umeng/umcommon-ios-spm.git
+    exactVersion: 7.7.0
+options:
+  developmentLanguage: zh-Hans
+  bundleIdPrefix: com.mercury.yktwx
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    MARKETING_VERSION: "1.5.5"
+    CURRENT_PROJECT_VERSION: "1"
+    CAIXIAOTONG_UMENG_ENABLED: "false"
+    CAIXIAOTONG_UMENG_APP_KEY: ""
+    CAIXIAOTONG_UMENG_CHANNEL: ""
+targets:
+  CaiXiaoTong:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources
+    dependencies:
+      - package: UMCommon
+        product: UMCommon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 财小通
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations:
+          - zh-Hans
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CaiXiaoTongUmengEnabled: $(CAIXIAOTONG_UMENG_ENABLED)
+        CaiXiaoTongUmengAppKey: $(CAIXIAOTONG_UMENG_APP_KEY)
+        CaiXiaoTongUmengChannel: $(CAIXIAOTONG_UMENG_CHANNEL)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchIcon
+        UIApplicationSupportsIndirectInputEvents: true
+        CADisableMinimumFrameDurationOnPhone: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: 用于扫描校园生活设备及共享单车二维码
+        NSMotionUsageDescription: 用于在开启付款码翻转检测时识别手机朝向
+        NSLocationWhenInUseUsageDescription: 用于获取当前位置以查询附近哈啰单车与停车点
+        NSPhotoLibraryUsageDescription: 用于选择本地图片作为个人头像
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mercury.yktwx
+            CFBundleURLSchemes:
+              - yktwx
+        LSApplicationQueriesSchemes:
+          - weixin
+          - wechat
+          - weixinULAPI
+          - alipays
+          - alipay
+          - uppaysdk
+          - uppaywallet
+          - uppayx1
+          - uppayx2
+          - uppayx3
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mercury.yktwx
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        FRAMEWORK_SEARCH_PATHS: $(inherited) "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: $(inherited) -framework CaiXiaoTongShared -ObjC
+    preBuildScripts:
+      - name: Compile and sync Kotlin shared framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode --no-configuration-cache --console=plain --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+schemes:
+  CaiXiaoTong:
+    build:
+      targets:
+        CaiXiaoTong: all
