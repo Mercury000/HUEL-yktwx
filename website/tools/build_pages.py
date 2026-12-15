@@ -139,34 +139,77 @@ def release_data(config):
             continue
         assets = []
         requirements = None
+        version = None
         for asset in record.get("assets", []):
-            if not re.fullmatch(r"CaiXiaoTong-\d+\.\d+\.\d+-release\.apk", asset["name"]):
+            apk_match = re.fullmatch(r"CaiXiaoTong-(\d+\.\d+\.\d+)-release\.apk", asset["name"])
+            ipa_match = re.fullmatch(
+                r"CaiXiaoTong-(\d+\.\d+\.\d+)-ios-arm64-unsigned\.ipa",
+                asset["name"],
+            )
+            if not apk_match and not ipa_match:
                 continue
             url = asset["browser_download_url"]
             if not url.startswith(f"https://github.com/{repository}/releases/download/"):
-                raise ValueError("Unexpected APK download origin")
+                raise ValueError("Unexpected release asset download origin")
             digest = asset.get("digest") or ""
             digest = digest.removeprefix("sha256:") if digest.startswith("sha256:") else None
             if digest and not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
                 digest = None
-            if requirements is None:
-                requirements = release_requirements(record["tag_name"])
-            info = {"id": str(asset["id"]), "name": asset["name"], "sizeBytes": asset["size"],
-                    "downloadUrl": url, "sha256": digest, **requirements}
-            if metadata and metadata["versionName"] == record["tag_name"].removeprefix("v") and url in metadata["urls"]:
-                if metadata["size"] != asset["size"] or (digest and digest.lower() != metadata["sha256"].lower()):
-                    raise ValueError("GitHub asset and signed app metadata disagree")
-                if requirements["minSdk"] != metadata["minSdk"] or requirements["packageName"] != metadata["packageName"]:
-                    raise ValueError("Release source and signed app metadata disagree")
-                info.update(sha256=metadata["sha256"], minSdk=metadata["minSdk"], packageName=metadata["packageName"])
-            if not info["sha256"] or not isinstance(info["sizeBytes"], int) or info["sizeBytes"] <= 0:
-                raise ValueError(f"Release {record['tag_name']} is missing APK size or SHA-256")
+            if apk_match:
+                if requirements is None:
+                    requirements = release_requirements(record["tag_name"])
+                info = {
+                    "id": str(asset["id"]),
+                    "name": asset["name"],
+                    "sizeBytes": asset["size"],
+                    "downloadUrl": url,
+                    "sha256": digest,
+                    "platform": "android",
+                    **requirements,
+                }
+                if (
+                    metadata
+                    and metadata["versionName"] == record["tag_name"].removeprefix("v")
+                    and url in metadata["urls"]
+                ):
+                    if metadata["size"] != asset["size"] or (
+                        digest and digest.lower() != metadata["sha256"].lower()
+                    ):
+                        raise ValueError("GitHub asset and signed app metadata disagree")
+                    if (
+                        requirements["minSdk"] != metadata["minSdk"]
+                        or requirements["packageName"] != metadata["packageName"]
+                    ):
+                        raise ValueError("Release source and signed app metadata disagree")
+                    info.update(
+                        sha256=metadata["sha256"],
+                        minSdk=metadata["minSdk"],
+                        packageName=metadata["packageName"],
+                    )
+                if not info["sha256"] or not isinstance(info["sizeBytes"], int) or info["sizeBytes"] <= 0:
+                    raise ValueError(f"Release {record['tag_name']} is missing APK size or SHA-256")
+                version = apk_match.group(1)
+            else:
+                info = {
+                    "id": str(asset["id"]),
+                    "name": asset["name"],
+                    "sizeBytes": asset["size"],
+                    "downloadUrl": url,
+                    "sha256": digest,
+                    "platform": "ios",
+                    "minimumOs": "16.0",
+                    "packageName": "com.mercury.yktwx",
+                }
+                if not isinstance(info["sizeBytes"], int) or info["sizeBytes"] <= 0:
+                    raise ValueError(f"Release {record['tag_name']} is missing IPA size")
+                version = version or ipa_match.group(1)
             assets.append(info)
         if not assets:
             continue
         if not record.get("published_at"):
             raise ValueError(f"Release {record['tag_name']} is missing its publication time")
-        version = re.fullmatch(r"CaiXiaoTong-(\d+\.\d+\.\d+)-release\.apk", assets[0]["name"])[1]
+        if version is None:
+            raise ValueError(f"Release {record['tag_name']} has an invalid asset version")
         releases.append({"id": str(record["id"]), "versionName": version,
                          "channel": "stable", "name": record["name"] or record["tag_name"],
                          "publishedAt": record["published_at"], "notes": record.get("body") or "",

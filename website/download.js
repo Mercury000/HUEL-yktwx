@@ -24,7 +24,12 @@
     return new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(parsed);
   };
   const androidVersions = { 21: '5.0', 22: '5.1', 23: '6.0', 24: '7.0', 25: '7.1', 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16' };
-  const system = (sdk) => androidVersions[sdk] ? `Android ${androidVersions[sdk]} 及以上` : `Android API ${sdk} 及以上`;
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const system = (asset, release) => {
+    if (asset.platform === 'ios') return `iOS ${asset.minimumOs || '16.0'} 及以上`;
+    const sdk = asset.minSdk ?? release.minSdk;
+    return androidVersions[sdk] ? `Android ${androidVersions[sdk]} 及以上` : `Android API ${sdk} 及以上`;
+  };
   const validRelease = (value) => value && typeof value.id === 'string' && typeof value.versionName === 'string' && value.channel === 'stable' && Array.isArray(value.assets) && value.assets.length > 0 && value.assets.every((asset) => typeof asset.id === 'string' && typeof asset.name === 'string');
   let downloadSources = [];
   const request = async (path, signal) => {
@@ -150,7 +155,7 @@
     get('package-filename').textContent = asset.name;
     get('package-date').textContent = date(release.publishedAt);
     get('package-size').textContent = size(asset.sizeBytes);
-    get('package-system').textContent = system(asset.minSdk ?? release.minSdk);
+    get('package-system').textContent = system(asset, release);
     get('package-name').textContent = asset.packageName;
     get('package-sha').textContent = asset.sha256;
     get('copy-sha').hidden = !asset.sha256;
@@ -221,14 +226,42 @@
   let latestPending = true;
   let latestBusy = false;
   const retryDelays = [2000, 5000, 12000];
+  const preferredAsset = (release) => {
+    const platform = isAppleMobile ? 'ios' : 'android';
+    return release.assets.find((asset) => asset.platform === platform) || release.assets[0];
+  };
+  const updateDeviceHint = (asset) => {
+    const hint = get('device-hint');
+    const iosAsset = asset.platform === 'ios';
+    if (isAppleMobile && iosAsset) {
+      hint.hidden = false;
+      hint.textContent = 'iOS 版以未签名 IPA 提供，需要使用证书自签后安装。';
+    } else if (isAppleMobile) {
+      hint.hidden = false;
+      hint.textContent = latestRelease.assets.some((item) => item.platform === 'ios')
+        ? '此安装包适用于 Android。请选择 IPA 下载 iOS 版本。'
+        : '此版本仅提供 Android 安装包，暂无 iOS 版本。';
+    } else if (iosAsset) {
+      hint.hidden = false;
+      hint.textContent = '此安装包适用于 iPhone 和 iPad。';
+    } else {
+      hint.hidden = true;
+      hint.textContent = '';
+    }
+  };
   const selectAsset = (asset) => {
     selectedAsset = asset;
+    get('asset-select').selectedIndex = latestRelease.assets.indexOf(asset);
+    const isIos = asset.platform === 'ios';
     get('size').textContent = size(asset.sizeBytes);
-    get('system').textContent = system(asset.minSdk ?? latestRelease.minSdk);
+    get('system').textContent = system(asset, latestRelease);
     get('filename').textContent = asset.name;
     get('download-link').href = downloadUrl(asset);
     get('download-link').setAttribute('download', asset.name);
     get('download-link').setAttribute('aria-label', `下载财小通 ${latestRelease.versionName}，${asset.name}`);
+    get('download-label').textContent = isIos ? '下载 iOS 安装包（未签名）' : '下载 Android 安装包';
+    get('download-format').textContent = isIos ? 'IPA' : 'APK';
+    updateDeviceHint(asset);
     prepareDownload(get('download-link'), latestRelease, asset, true);
   };
   const loadLatest = async (retry = false) => {
@@ -257,7 +290,7 @@
         return option;
       }));
       get('asset-picker').hidden = release.assets.length <= 1;
-      selectAsset(release.assets[0]);
+      selectAsset(preferredAsset(release));
       get('latest-content').hidden = false;
       get('latest-state').hidden = true;
       latestPending = false;
@@ -286,12 +319,6 @@
     url.search = '';
     copy(url.href);
   });
-  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isAppleMobile) {
-    get('device-hint').hidden = false;
-    get('device-hint').textContent = '此安装包适用于 Android 手机和平板。请在 Android 设备上打开此页面下载。';
-  }
-
   let cursor = null;
   let historyRequest;
   let historySequence = 0;
@@ -386,7 +413,7 @@
       const info = make('div');
       if (release.assets.length > 1) info.append(make('strong', '', asset.name));
       const metadata = make('p', 'history-asset__meta');
-      metadata.append(make('span', '', system(asset.minSdk ?? release.minSdk)), make('span', '', size(asset.sizeBytes)));
+      metadata.append(make('span', '', system(asset, release)), make('span', '', size(asset.sizeBytes)));
       info.append(metadata);
       const detailsButton = make('button', 'notes-link history-package-link', '详情与校验');
       detailsButton.type = 'button';

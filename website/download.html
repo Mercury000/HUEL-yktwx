@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="下载财小通非官方第三方校园一卡通客户端，查看项目发布的 Android 安装包、更新说明与历史版本。">
+  <meta name="description" content="下载财小通非官方第三方校园一卡通客户端，查看项目发布的 Android 安装包、iOS 未签名 IPA、更新说明与历史版本。">
   <title>下载财小通｜非官方第三方客户端</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <script src="site-theme.js"></script>
@@ -69,7 +69,7 @@
           <div class="release-identity"><img src="assets/logo.svg" width="56" height="56" alt=""><div><h3>财小通 <span data-version></span></h3></div><span class="release-badge" data-release-badge>正式版</span></div>
           <dl class="release-meta"><div><dt>更新日期</dt><dd data-published></dd></div><div><dt>系统要求</dt><dd data-system></dd></div><div><dt>安装包大小</dt><dd data-size></dd></div></dl>
           <div class="asset-picker" data-asset-picker hidden><label for="asset-select">选择安装包</label><select id="asset-select" data-asset-select></select></div>
-          <a class="button button--primary download-primary" data-download-link><svg aria-hidden="true"><use href="#icon-download"/></svg><span data-download-label>下载 Android 安装包</span><span class="download-primary__format">APK</span></a>
+          <a class="button button--primary download-primary" data-download-link><svg aria-hidden="true"><use href="#icon-download"/></svg><span data-download-label>下载安装包</span><span class="download-primary__format" data-download-format>APK</span></a>
           <p class="download-filename" data-filename></p>
           <p class="device-hint" data-device-hint hidden></p>
           <button class="notes-link package-link" type="button" data-package-open aria-haspopup="dialog" aria-controls="package-dialog">安装包详情与校验<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
@@ -95,13 +95,13 @@
     </section>
     <section class="install-section" id="install" aria-labelledby="install-title" data-page-section>
       <div class="download-section-heading reveal"><div><h2 id="install-title">安装与登录</h2></div></div>
-      <div class="install-grid"><article class="reveal"><span class="step-number">01</span><h3>下载安装包</h3><p>选择适合你的版本，下载 APK 文件。电脑访问时，可复制此页面链接到手机打开。</p><button class="text-button" type="button" data-copy-page>复制下载页链接<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 7V3H3v9h4"/></svg></button></article><article class="reveal reveal--delay-1"><span class="step-number">02</span><h3>按系统提示安装</h3><p>打开下载的 APK。如果系统询问安装权限，允许当前浏览器或文件管理器安装应用。</p></article><article class="reveal reveal--delay-2"><span class="step-number">03</span><h3>登录校园卡</h3><p>阅读应用内的使用说明，输入学号或工号及校园卡查询密码。</p></article></div>
+      <div class="install-grid"><article class="reveal"><span class="step-number">01</span><h3>下载安装包</h3><p>Android 选择 APK，iPhone 和 iPad 选择未签名 IPA。电脑访问时，可复制此页面链接到设备打开。</p><button class="text-button" type="button" data-copy-page>复制下载页链接<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 7V3H3v9h4"/></svg></button></article><article class="reveal reveal--delay-1"><span class="step-number">02</span><h3>按系统提示安装</h3><p>Android 直接打开 APK 并按提示授权。IPA 未签名，需要使用个人或企业证书自签后安装。</p></article><article class="reveal reveal--delay-2"><span class="step-number">03</span><h3>登录校园卡</h3><p>阅读应用内的使用说明，输入学号或工号及校园卡查询密码。</p></article></div>
     </section>
     <section class="faq-section" aria-labelledby="faq-title" data-page-section>
       <div class="download-section-heading reveal"><div><h2 id="faq-title">设备、安装与更新</h2></div></div>
       <div class="faq-list">
-        <details><summary><span>支持哪些设备？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>当前正式版支持 Android 14 及以上的 ARM64 手机和平板。历史版本以对应安装包要求为准；iPhone 和 iPad 无法安装 APK。</p></details>
-        <details><summary><span>安装时提示不兼容怎么办？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>先查看手机系统版本是否符合要求，并确认设备支持 ARM64。若覆盖安装失败，请按系统提示核对安装包。</p></details>
+        <details><summary><span>支持哪些设备？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>正式版提供 Android 14 及以上的 ARM64 安装包，以及 iOS 16 及以上的未签名 IPA。历史版本以对应安装包要求为准。</p></details>
+        <details><summary><span>安装时提示不兼容怎么办？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>先查看设备系统版本是否符合要求。Android 请确认设备支持 ARM64；iOS 的未签名 IPA 需要先使用证书自签，再通过签名工具或 AltStore 等工具安装。</p></details>
         <details><summary><span>更新会保留登录和设置吗？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>直接安装项目正式发布的新版，通常会保留登录和设置。卸载后再安装会清除本机数据。</p></details>
         <details><summary><span>如何在应用里更新？</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/><path class="faq-plus" d="M10 5v10"/></svg></summary><p>应用会自动检查更新，也可以在应用设置中手动检查。需要体验测试版时，开启「接收测试版更新」。</p></details>
       </div>
