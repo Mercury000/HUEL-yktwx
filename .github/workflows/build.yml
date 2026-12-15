@@ -278,6 +278,8 @@ jobs:
           path: ~/.konan
           key: ${{ runner.os }}-kotlin-native-v2.5.0
           restore-keys: ${{ runner.os }}-kotlin-native-v2.5.0
+      - name: Test iOS payment bridge with simulated callbacks
+        run: bash iosApp/Tests/run-payment-bridge.sh
       - name: Prepare verified payment SDKs
         run: python .github/scripts/prepare_ios_payment_sdks.py
       - name: Generate Xcode project
