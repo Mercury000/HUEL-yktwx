@@ -75,4 +75,5 @@ Desktop.ini
 /iosApp/DerivedData/
 /iosApp/DerivedDataSim/
 /iosApp/build-ipa/
+/iosApp/Vendor/
 /iosApp/*.ipa
