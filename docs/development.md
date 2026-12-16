@@ -22,6 +22,21 @@ Miuix 的 Android AAR 要求 `compileSdk` 至少为 37.2。`BlurTopAppBar` 已�
 
 在仓库根目录执行 `./gradlew :app:assembleDebug`、`:app:assemblePreview` 或 `:app:assembleRelease`，Windows 使用 `.\gradlew.bat`。APK 位于 `app/build/outputs/apk/<变体>/`，本地 release 未签名。
 
+iOS 16 及以上版本的应用构建需要 macOS、Xcode、Python 3 和 XcodeGen。从仓库根目录运行以下命令。
+
+```sh
+python3 .github/scripts/prepare_ios_payment_sdks.py
+cd iosApp
+xcodegen generate
+open CaiXiaoTong.xcodeproj
+```
+
+准备脚本固定支付宝 SDK 15.8.30 与银联 Mini 3.6.2 的官方下载地址和 SHA-256，校验后解压到已忽略的 `iosApp/Vendor/`。更新版本时同步核对摘要、SDK 头文件、资源与 `project.yml`。Xcode 的 `embedAndSignAppleFrameworkForXcode` 阶段同步共享框架。CI 生成未签名 IPA。自签时保留应用回调 Scheme `yktwx`，更换 Bundle ID 后需重新核对应用绑定与支付回调。
+
+Windows 可在仓库根目录运行 `.\gradlew.bat :shared:compileKotlinIosArm64 '-Pkotlin.native.enableKlibsCrossCompilation=true'` 检查 Kotlin/Native 共享层。Swift、Objective-C、SDK 链接和 IPA 打包仍需 macOS 验证。
+
+macOS 上运行 `bash iosApp/Tests/run-payment-bridge.sh` 可单独验证支付桥。CI 在准备支付 SDK 前执行该测试，使用模拟窗口、前后台通知和支付回调编译 `PaymentBridge.swift`，检查订单原样传递、取消、重复回调和超时。测试不发起交易。真实渠道兼容性和系统回跳仍需设备验收。
+
 debug 与 release 使用正式包名，preview 使用 `.preview` 后缀。覆盖安装需要相同包名与签名。版本读取 `version.txt` 和 `ci-version.properties`，CI 只有显式设置 `APP_BUILD_VERSION_FILE` 才读取生成文件。
 
 `debug` / `preview` 使用 `app/src/uiPreview/kotlin/` 的虚构数据，`release` 使用 `app/src/production/kotlin/` 的禁用实现。正式包不能通过预览参数开启虚构账户。

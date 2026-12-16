@@ -1,9 +1,9 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" width="100%" alt="财小通 CaiXiaoTong · 校园一卡通 Android 客户端">
+<img src="docs/images/banner.svg" width="100%" alt="财小通 CaiXiaoTong · 校园一卡通客户端">
 
-<p><strong>河南财经政法大学校园一卡通 Android 客户端</strong></p>
-<p>使用 Kotlin、Jetpack Compose 和 miuix 开发，支持校园卡支付、充值缴费、账单查询及生活服务。</p>
+<p><strong>河南财经政法大学校园一卡通 Android / iOS 客户端</strong></p>
+<p>使用 Kotlin Multiplatform、Compose Multiplatform 和 miuix 开发，支持校园卡支付、充值缴费、账单查询及生活服务。</p>
 
 [![Release](https://img.shields.io/github/v/release/Mercury000/HUEL-yktwx?style=flat&color=3478F6&label=release)](https://github.com/Mercury000/HUEL-yktwx/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/Mercury000/HUEL-yktwx/build.yml?branch=main&style=flat&label=build)](https://github.com/Mercury000/HUEL-yktwx/actions/workflows/build.yml)
@@ -11,6 +11,7 @@
 [![Stars](https://img.shields.io/github/stars/Mercury000/HUEL-yktwx?style=flat&color=E5A438&label=stars)](https://github.com/Mercury000/HUEL-yktwx/stargazers)
 
 [![Android](https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat&logo=android&logoColor=white)](https://github.com/Mercury000/HUEL-yktwx/releases/latest)
+[![iOS](https://img.shields.io/badge/iOS-16%2B-000000?style=flat&logo=apple&logoColor=white)](https://github.com/Mercury000/HUEL-yktwx/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=flat&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![License](https://img.shields.io/badge/License-GPL--3.0-3478F6?style=flat)](https://github.com/Mercury000/HUEL-yktwx/blob/main/LICENSE)
@@ -23,7 +24,7 @@
 
 ## 安装
 
-支持 **Android 14 及以上的 ARM64 设备**。前往 [Releases](https://github.com/Mercury000/HUEL-yktwx/releases/latest)，下载 `CaiXiaoTong-<版本>-release.apk` 安装。
+支持 **Android 14 及以上的 ARM64 设备**，以及 **iOS 16 及以上的设备**。前往 [Releases](https://github.com/Mercury000/HUEL-yktwx/releases/latest) 下载 `CaiXiaoTong-<版本>-release.apk` 直接安装，或下载 `CaiXiaoTong-<版本>-ios-arm64-unsigned.ipa` 后使用自己的证书自签安装。
 
 首次启动会引导你阅读使用须知与隐私说明、登录校园一卡通并选择外观。请使用**本人学号 / 工号和校园卡查询密码**登录；生活服务账号可跳过，拒绝使用须知则退出应用。应用内支持自动与手动检查更新，以及 **stable / beta** 更新渠道。
 
@@ -73,7 +74,7 @@
 
 ## 数据与隐私
 
-凭据和业务展示缓存通过 **Android Keystore + AES-GCM** 加密保存在本机，应用禁用数据备份。付款码、原始支付配置和支付授权不持久化；付款码在离开付款页或进入后台后移除。
+凭据和业务展示缓存通过 **Android Keystore + AES-GCM**（iOS 使用 **Keychain + AES-GCM**）加密保存在本机，应用禁用数据备份。付款码、原始支付配置和支付授权不持久化；付款码在离开付款页或进入后台后移除。
 
 充值、缴费与设备操作均由用户明确提交，支付结果以对应订单的服务端查询为准。正式发布包在用户同意使用须知后启用友盟使用统计，具体采集范围与撤销规则见 [使用统计说明](https://github.com/Mercury000/HUEL-yktwx/blob/main/docs/analytics.md)。
 
@@ -91,7 +92,7 @@
 <details>
 <summary><strong>本地构建</strong></summary>
 
-准备 **JDK 22** 和 **Android SDK Platform 37.2**，在仓库根目录的 `local.properties` 中设置 SDK 路径。生活服务配置按 [开发说明](https://github.com/Mercury000/HUEL-yktwx/blob/main/docs/development.md) 设置。
+准备 **JDK 22** 和 **Android SDK Platform 37.2**，在仓库根目录的 `local.properties` 中设置 SDK 路径。iOS 构建需要 macOS 与 Xcode，并使用 `xcodegen` 生成工程。生活服务配置按 [开发说明](https://github.com/Mercury000/HUEL-yktwx/blob/main/docs/development.md) 设置。
 
 Windows：
 
@@ -105,7 +106,7 @@ macOS / Linux：
 ./gradlew :app:assembleDebug
 ```
 
-界面预览可构建 `:app:assemblePreview`；本地 `:app:assembleRelease` 输出未签名 APK，正式签名与发布由 GitHub Actions 完成。
+界面预览可构建 `:app:assemblePreview`；本地 `:app:assembleRelease` 输出未签名 APK，正式签名与发布由 GitHub Actions 完成。iOS 工程位于 `iosApp/`，Actions 会同时构建未签名 IPA。
 
 </details>
 
