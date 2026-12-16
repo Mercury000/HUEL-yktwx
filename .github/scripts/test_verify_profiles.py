@@ -9,6 +9,7 @@ import zipfile
 import zlib
 
 from verify_profiles import APPLICATION, verify
+from verify_scanner_profile import APPLICATION as SCANNER_APP, verify as verify_scanner
 
 
 def dex_fixture():
@@ -48,6 +49,27 @@ def apk_fixture(*, bad_checksum=False, library_only=False):
         package.writestr("assets/dexopt/baseline.prof", profile)
         package.writestr("assets/dexopt/baseline.profm", b"prm\0" + b"002\0" + b"fixture")
     return stream.getvalue()
+
+
+class ScannerProfileTest(unittest.TestCase):
+    def test_requires_both_compose_entries(self):
+        methods = [
+            "ScannerActivity;->onCreate(",
+            "ui/components/DeviceScanner_androidKt;->DeviceScanner(",
+            "ui/components/DeviceScannerKt;->AndroidCameraDeviceScanner(",
+            "ui/components/CameraXDeviceCameraBackend;->bind(",
+            "ui/components/WeChatDeviceQrDecoder;->decode(",
+            "ui/components/WeChatDeviceQrDecoder;->prepare(",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            profile = Path(directory) / "baseline-prof.txt"
+            rules = "\n".join(f"SP{SCANNER_APP}{method})V" for method in methods)
+            profile.write_text(rules, encoding="utf-8")
+            verify_scanner(profile)
+            for entry in methods[1:3]:
+                profile.write_text(rules.replace(entry, "ui/components/DeviceScannerKt;->DeviceScanner("), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    verify_scanner(profile)
 
 
 class VerifyProfilesTest(unittest.TestCase):

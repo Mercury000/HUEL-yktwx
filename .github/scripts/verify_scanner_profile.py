@@ -6,7 +6,8 @@ from pathlib import Path
 APPLICATION = "Lcom/mercury/yktwx/"
 REQUIRED_METHODS = (
     APPLICATION + "ScannerActivity;->onCreate(",
-    APPLICATION + "ui/components/DeviceScannerKt;->DeviceScanner(",
+    APPLICATION + "ui/components/DeviceScanner_androidKt;->DeviceScanner(",
+    APPLICATION + "ui/components/DeviceScannerKt;->AndroidCameraDeviceScanner(",
     APPLICATION + "ui/components/CameraXDeviceCameraBackend;->bind(",
     APPLICATION + "ui/components/WeChatDeviceQrDecoder;->decode(",
     APPLICATION + "ui/components/WeChatDeviceQrDecoder;->prepare(",
