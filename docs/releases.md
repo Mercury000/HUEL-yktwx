@@ -6,10 +6,10 @@
 
 1. 正常开发，将代码合并到 `main`。普通提交只构建 Debug 产物，不直接发布正式版。
 2. Release Please 会在 Pull requests 页面创建或更新版本发布 PR，包含 `version.txt` 和 `CHANGELOG.md` 的修改。
-3. 审核版本和日志后合并这个 PR。它会先创建 Draft Release，再由同一次工作流构建、签名、上传 APK，确认 APK 上传后公开 Release。
+3. 审核版本和日志后合并这个 PR。它会先创建 Draft Release，再由同一次工作流构建双端应用，上传签名 APK 和未签名 IPA 后公开 Release。
 4. 清单任务验证 APK、签名证书和至少五个 CDN，签名发布 stable 清单。成功后才将该正式版设置为 GitHub Latest。
 
-main 和 beta 都使用 Release Please 的版本 PR 流程；机器人生成的版本 PR 不需要人工修改版本、上传 APK 或手动创建 tag。两个渠道先创建带 tag 的 Draft Release，APK 上传后才公开。发布工作流显式调用清单任务，不依赖默认 `GITHUB_TOKEN` 再次触发 Actions。
+main 和 beta 都使用 Release Please 的版本 PR 流程。机器人生成的版本 PR 不需要人工修改版本、上传安装包或手动创建 tag。发布工作流显式调用清单任务，不依赖默认 `GITHUB_TOKEN` 再次触发 Actions。
 
 提交信息影响自动版本：`fix:` 通常提升补丁版本，`feat:` 通常提升次版本，`feat!:` 或 `BREAKING CHANGE:` 声明不兼容变更。工具根据提交信息计算，不分析代码语义。合并时的 squash 提交标题也应保留准确的 type 和描述；不能为了发版改变实际改动的类型。
 
@@ -18,7 +18,7 @@ main 和 beta 都使用 Release Please 的版本 PR 流程；机器人生成的�
 ### 测试版
 
 1. 将代码推送到 `beta`。普通提交只构建 Debug 产物，Release Please 自动创建或更新面向 beta 的版本 PR。
-2. 审核版本和日志后合并版本 PR。创建 Draft Pre-release，构建签名并上传 APK，随后公开 Pre-release、发布 beta 清单。不会抢占正式版的 GitHub Latest。
+2. 审核版本和日志后合并版本 PR。创建 Draft Pre-release，构建并上传签名 APK 和未签名 IPA，随后公开 Pre-release、发布 beta 清单。不会抢占正式版的 GitHub Latest。
 3. 后续继续开发并合并新的 beta 版本 PR。版本名称由 Release Please 的原生 `prerelease` 策略生成，例如 `1.5.0-beta`、`1.5.0-beta.1`、`1.5.0-beta.2`；首版没有数字后缀。
 4. 测试通过后将 beta 合入 main，审核并合并 main 的正式版本 PR，例如发布 `1.5.0`。正式发布的版本 PR 合并后同步 main 回 beta，再开始下一轮开发。
 

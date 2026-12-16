@@ -2,11 +2,14 @@
 
 ## 模块与目录
 
-项目采用应用模块内分层的组织方式，`app` 包含客户端功能，`benchmark` 独立负责性能测量与编译资料生成。
+Android 和 iOS 使用 Kotlin Multiplatform 共享业务逻辑，使用 Compose Multiplatform 共享界面。两端应用分别负责系统入口和生命周期。
 
 | 目录 | 职责 |
 | --- | --- |
-| `app/src/main/` | 共用应用代码、资源和清单 |
+| `shared/src/commonMain/` | 共享业务逻辑、ViewModel、Compose 页面和简体中文资源 |
+| `shared/src/androidMain/`、`shared/src/iosMain/` | 网络引擎、存储、相机等平台实现 |
+| `iosApp/` | iOS 应用入口、系统服务桥接和 XcodeGen 工程配置 |
+| `app/src/main/` | Android 应用入口、资源和清单 |
 | `app/src/production/` | 正式构建的统计后端与预览禁用实现 |
 | `app/src/uiPreview/` | 调试、预览及性能构建的样本数据 |
 | `app/src/test/`、`app/src/androidTest/` | 单元测试、界面测试和设备测试 |
@@ -28,10 +31,10 @@
 | `data/` | 一卡通仓库、接口、共享读取、更新与存储 |
 | `data/life/` | 胖乖、798、哈啰的平台服务、模型与账户存储 |
 | `state/` | 页面与弹层的可恢复状态 DTO |
-| `di/` | Hilt 依赖绑定与作用域配置 |
+| `di/` | Koin 模块、应用初始化与 ViewModel 工厂 |
 | `analytics/` | 统计事件与授权控制 |
 
-Version Catalog 集中管理依赖版本，Hilt 提供应用、仓库、服务和 ViewModel 的依赖注入，业务 JSON 使用 kotlinx.serialization。
+Version Catalog 集中管理依赖版本。业务 JSON 使用 kotlinx.serialization，金额使用 bignum 封装的 `PlatformDecimal`，日历与时区使用 kotlinx-datetime，摘要使用 Okio。
 
 ## 依赖关系
 
@@ -45,9 +48,13 @@ flowchart TD
 
 页面消费状态并提交用户操作，ViewModel 和业务控制器负责流程调度；数据层处理接口访问、账户归属、记录保存和共享读取。校园卡功能共用 `AccountRepository`，生活服务通过各平台服务接口和账户存储管理设备及订单。
 
+`createAppKoin` 用 Koin 经典 DSL 组装平台、存储、网络、业务和 ViewModel 五个模块。Android 由 `YktApplication` 持有实例，iOS 在首次启动时创建并在控制器间复用。每个应用使用独立的 `koinApplication`，通过 `LocalAppKoin` 向 Compose 提供依赖。仓库与服务按需创建，`AccountRepository` 与 `SessionAuthority` 指向同一实例。DataStore 与设置仓库共用 `preferences` IO 作用域，概览和卡片分别使用独立的读取缓存，共用 `application` 作用域。
+
+`AppViewModelFactory` 从 `CreationExtras` 创建 `SavedStateHandle`。Android Activity 和共享页面沿用各自的 `ViewModelStoreOwner` 与原有 Key，哈啰预览和正常模式使用不同 Key。网络监听随对应 ViewModel 释放。
+
 ## 网络
 
-OkHttp 共用连接池，支持 HTTP/2、gzip 和取消。校园卡请求限制在固定 HTTPS 源站，平台客户端不交叉传递凭据。写请求不自动重试，结果不明时查询原订单。普通校园卡 Token 失效最多重登一次，验证码或账密错误要求重新登录。
+两端通过 Ktor 共享请求参数、响应处理、取消与更新重定向规则。Android 使用 OkHttp 引擎，并通过预配置客户端区分业务请求池与公开读取及更新下载连接池；iOS 使用 Darwin 引擎。校园卡请求限制在固定 HTTPS 源站，平台客户端不交叉传递凭据。写请求不自动重试，结果不明时查询原订单。普通校园卡 Token 失效最多重登一次，验证码或账密错误要求重新登录。
 
 ## 展示与刷新
 
@@ -59,13 +66,11 @@ OkHttp 共用连接池，支持 HTTP/2、gzip 和取消。校园卡请求限制�
 
 ## 存储与兼容
 
-凭据和业务记录使用 Android Keystore + AES-GCM、随机 IV 与字段 AAD，成功落盘后才更新内存状态。DataStore 保存设置，头像和展示缓存使用独立文件。付款码、支付授权和原始配置不持久化，应用备份关闭。
+Android 使用 Keystore、AES-GCM、随机 IV 与字段 AAD 保存凭据和业务记录。iOS 使用本机 Keychain，在安装标记缺失时先清理本应用上次安装遗留的记录和展示缓存密钥，再创建依赖图。两端成功落盘后才更新内存状态。头像和展示缓存使用独立文件，iOS 展示缓存由 CryptoKit 使用 Keychain 中的密钥加密。付款码、支付授权和原始配置不持久化，应用数据排除在备份之外。
 
 仍支持从正式版 1.4.1 直接升级。`StoredRecordJson` 读取历史无版本记录，当前写入 `schemaVersion: 2`，不接受未发布的显式版本 1。单条旧订单只在新列表缺失时恢复，列表保存成功才删除旧记录；已有空列表不复活旧订单。停止支持对应版本后才能移除兼容入口。
 
-`LegacyPreferencesMigration` 是 `ui_settings`、`hall_display`、`app_updates` 三个旧设置文件的唯一读取入口。DataStore 成功保存后删除旧文件，清理失败可重试，不得重新导入或覆盖新值。旧展示缓存直接淘汰并重新查询，不仅凭目录名中的版本号删除仍在使用的文件。
-
-应用设置当前写入 `schemaVersion: 2`，兼容读取版本 1。旧设置导入后由 `AppearanceDefaultsMigration` 逐项迁移外观默认值：悬浮导航、玻璃风格、导航模糊和顶栏模糊从关闭改为开启，导航样式从默认改为 OS4；其他值保留。迁移成功后保存版本 2，用户之后修改的设置不会在下次启动时再次迁移。旧版本没有记录主动选择，同旧默认值的手动选择也会迁移。
+Android 和 iOS 均使用 DataStore 持久化设置，文件为 `datastore/app-preferences.json`。新记录采用 `schemaVersion: 2`，已保存的外观选项按原值读取。启动时不再导入旧版 SharedPreferences 设置。
 
 持久字段通过 `@SerialName` 保持稳定，结构变化增加版本并集中转换。未知界面样式显示默认值但保留原存储值；签名策略、版本和字段类型错误严格校验，不静默清空策略。诊断不输出原始 JSON、账户键或凭据。
 
@@ -77,7 +82,7 @@ SavedStateHandle 保存带版本、账户和预览标记的 DTO，单份 UTF-8 �
 
 ## 界面与主题
 
-Miuix / AOSP 转场处理系统预测返回，配置变化保持页面栈。默认和 OS4 在宽屏使用侧栏，iOS 保持悬浮底栏。宽度达到 840dp，或达到 600dp 且高宽比小于 1.2 时进入侧栏，宽度达到 1200dp 时默认展开，并保存展开偏好。
+Miuix / AOSP 转场处理系统预测返回，配置变化保持页面栈。两端的「默认」和「OS4」导航样式在宽屏使用侧栏，「iOS」导航样式保持悬浮底栏。宽度达到 840dp，或达到 600dp 且高宽比小于 1.2 时进入侧栏，宽度达到 1200dp 时默认展开，并保存展开偏好。
 
 玻璃风格控制顶栏、弹层、菜单及适用标签，独立于导航样式。顶栏和导航模糊分别控制采样，背景排除自身，无可用 backdrop 或着色器时采用不透明回退。玻璃不折射文字、付款码和输入内容。退出动画期间动作保持禁用。
 
