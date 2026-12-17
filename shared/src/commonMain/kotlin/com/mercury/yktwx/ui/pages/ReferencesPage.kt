@@ -27,7 +27,6 @@ import com.mercury.yktwx.shared.resources.Res
 import com.mercury.yktwx.shared.resources.about_reference_projects
 import com.mercury.yktwx.shared.resources.about_references_description
 import com.mercury.yktwx.shared.resources.link_open_failed
-import com.mercury.yktwx.shared.resources.unknown_generic
 import com.mercury.yktwx.ui.components.SectionTitle
 import com.mercury.yktwx.ui.components.ContentPlaceholder
 import com.mikepenz.aboutlibraries.Libs
@@ -52,7 +51,12 @@ internal data class ReferenceProject(
     val url: String,
     val developers: String,
     val licenses: String?,
-)
+) {
+    val summary: String?
+        get() = listOfNotNull(licenses, developers.takeIf(String::isNotBlank))
+            .joinToString(" | ")
+            .takeIf(String::isNotBlank)
+}
 
 @Composable
 fun ReferencesPage(
@@ -61,7 +65,6 @@ fun ReferencesPage(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val context = currentPlatformContext()
-    val unknownDeveloper = stringResource(Res.string.unknown_generic)
     val linkOpenFailed = stringResource(Res.string.link_open_failed)
     val referenceProjects by produceState(referenceCache.current, context) {
         value = referenceCache.load { referenceCatalogJson(context) }
@@ -104,8 +107,8 @@ fun ReferencesPage(
             itemsIndexed(projects, key = { _, project -> project.id }, contentType = { _, _ -> "project" }) { index, project ->
                 ReferenceRowSurface(index, projects.size) {
                     BasicComponent(
-                        title = "${project.developers.ifBlank { unknownDeveloper }}/${project.name}",
-                        summary = project.licenses ?: "Unknown",
+                        title = project.name,
+                        summary = project.summary,
                         onClick = { context.openLink(project.url, linkOpenFailed) },
                     )
                 }
@@ -154,7 +157,8 @@ private fun parseReferenceProjects(json: String): List<ReferenceProject> =
                     url = it,
                     developers = library.developers
                         .mapNotNull { developer -> developer.name?.takeIf(String::isNotBlank) }
-                        .joinToString(),
+                        .joinToString()
+                        .ifBlank { library.organization?.name.orEmpty() },
                     licenses = library.licenses
                         .map { license -> license.name }
                         .filter(String::isNotBlank)
