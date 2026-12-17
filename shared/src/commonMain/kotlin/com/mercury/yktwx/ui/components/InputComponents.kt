@@ -32,7 +32,7 @@ internal fun DigitTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     masked: Boolean = false,
-    useLabelAsPlaceholder: Boolean = true,
+    useLabelAsPlaceholder: Boolean = false,
 ) {
     StableTextField(value, onValueChange, label, modifier, enabled, keyboardOptions, keyboardActions,
         masked = masked, useLabelAsPlaceholder = useLabelAsPlaceholder) { it.digitsOnly(maxDigits) }
@@ -56,7 +56,7 @@ internal fun RecipientIdentifierTextField(
 internal fun CaptchaTextField(value: String, onValueChange: (String) -> Unit, label: String,
     modifier: Modifier = Modifier, enabled: Boolean = true, maxCharacters: Int = 8,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
-    useLabelAsPlaceholder: Boolean = true) {
+    useLabelAsPlaceholder: Boolean = false) {
     StableTextField(value, onValueChange, label, modifier, enabled,
         keyboardOptions, KeyboardActions.Default, useLabelAsPlaceholder = useLabelAsPlaceholder) { next ->
         if (next.text.length <= maxCharacters) next else next.copy(text = next.text.take(maxCharacters),
@@ -81,7 +81,7 @@ internal fun StableTextField(value: String, onValueChange: (String) -> Unit, lab
     enabled: Boolean = true, keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     saveText: Boolean = false,
-    useLabelAsPlaceholder: Boolean = true,
+    useLabelAsPlaceholder: Boolean = false,
     masked: Boolean = false,
     trailingIcon: (@Composable () -> Unit)? = null,
     acceptText: (String) -> Boolean = { true },
@@ -180,7 +180,7 @@ internal fun AmountTextField(
     value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier,
     enabled: Boolean = true, integerOnly: Boolean = false, wholeDigits: Int = 8,
     imeAction: ImeAction = ImeAction.Done, onFocus: (Boolean) -> Unit = {},
-    useLabelAsPlaceholder: Boolean = true,
+    useLabelAsPlaceholder: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
