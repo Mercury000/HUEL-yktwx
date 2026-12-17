@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.6.0](https://github.com/Mercury000/HUEL-yktwx/compare/v1.5.5...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* **android:** 接入共享界面并保留原生启动、扫码和预览入口 ([e3fbc38](https://github.com/Mercury000/HUEL-yktwx/commit/e3fbc38c47e9f22485ad3ad6035700aecfb6b4db))
+* **ios:** 接入共享界面、系统服务与应用生命周期 ([fcf358a](https://github.com/Mercury000/HUEL-yktwx/commit/fcf358abc154790944c3163a5be14e6f28e45fb4))
+* **ios:** 接入支付宝和银联原生支付与回调 ([4e4c493](https://github.com/Mercury000/HUEL-yktwx/commit/4e4c4939c65707612c5aa6a1a99ffc365c2df573))
+* **kmp:** 配置 Android 与 iOS 构建目标和共享模块 ([78595a3](https://github.com/Mercury000/HUEL-yktwx/commit/78595a3a60944559348a883acff2f51e094e48bd))
+* **shared:** 用 Koin 组装共享服务和 ViewModel ([423d3d3](https://github.com/Mercury000/HUEL-yktwx/commit/423d3d36d8b75faf16627450b6e4496657b69a47))
+* **shared:** 迁移存储与业务接口并统一 Ktor 网络请求 ([56dc170](https://github.com/Mercury000/HUEL-yktwx/commit/56dc1704c2dd32e5d5081ed392dae6d02bc5db53))
+* **ui:** 迁移 Compose 界面并统一双端简体中文资源 ([428ce24](https://github.com/Mercury000/HUEL-yktwx/commit/428ce24ba71810aae15a03bf2e41916cf9346dac))
+* **website:** 按设备选择 APK 或 IPA 并同步下载信息 ([5b0f66e](https://github.com/Mercury000/HUEL-yktwx/commit/5b0f66ef72a0521dd144273e141d2d4576819208))
+
+
+### Bug Fixes
+
+* **about:** 调整引用项目标题与协议及开发者展示 ([1498003](https://github.com/Mercury000/HUEL-yktwx/commit/1498003b6fc826c26780a761f662aff7e4da0bc8))
+* **ui:** 精简启动偏好恢复与弹窗页面重试入口 ([5348e40](https://github.com/Mercury000/HUEL-yktwx/commit/5348e407a154b227af426d5275569d8e0e7bc1bc))
+* **ui:** 统一输入框默认使用浮动标签 ([8f62e10](https://github.com/Mercury000/HUEL-yktwx/commit/8f62e103525b9b14d69dc488b9f187c25a7aca24))
+
+
+### Performance Improvements
+
+* **android:** 重新采集启动与扫码路径的 Baseline Profile ([2f56467](https://github.com/Mercury000/HUEL-yktwx/commit/2f56467bdc2fd077c6a3a902feed18a8655c29e0))
+
 ## [1.5.5](https://github.com/Mercury000/HUEL-yktwx/compare/v1.5.4...v1.5.5) (2026-11-27)
 
 
