@@ -1,6 +1,5 @@
 package com.mercury.yktwx.ui.pages
 
-import com.mercury.yktwx.ui.components.AppTextButton as TextButton
 import com.mercury.yktwx.ui.components.AppButton as Button
 import com.mercury.yktwx.ui.components.AppScrollableBottomSheet
 import com.mercury.yktwx.ui.components.AppOverlayDialog as OverlayDialog
@@ -139,8 +138,6 @@ private fun RecipientRechargeSheet(
                         enabled = enabled, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
                 }
                 InlineErrorGroup(display.error, 16.dp) {
-                    if (display.restorationFailed && onRetryRestore != null)
-                        TextButton("重试", onRetryRestore, enabled = enabled)
                     val querying = display.loading && state.captcha != null
                     Button(onClick = { keyboard?.hide(); val code = captchaCode; captchaCode = ""; onQueryRecipient(queryType, identifier, code) },
                         enabled = enabled && identifier.isNotBlank() && (state.preview || (state.captcha != null && captchaCode.isNotBlank())),
@@ -188,8 +185,6 @@ private fun CardStateDialog(state: CardServiceUiState, onDismiss: () -> Unit, on
                     if (display.cards.any { it.frozen || it.status != 0 }) "校园卡已冻结或状态异常" else "没有可操作的校园卡", fontSize = 14.sp)
             }
             InlineErrorGroup(display.error, 16.dp) {
-                if (display.cards.isEmpty() && display.error != null && onRetryRestore != null)
-                    TextButton("重试", onRetryRestore, enabled = show && !display.loading)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = onDismiss, enabled = show, modifier = Modifier.weight(1f)) { Text("取消") }
                     Button(onClick = { keyboard?.hide(); val submitted = password; password = ""; onChangeCard(submitted) },

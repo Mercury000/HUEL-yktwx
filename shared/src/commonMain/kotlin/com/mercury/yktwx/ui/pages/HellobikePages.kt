@@ -240,10 +240,22 @@ internal fun HellobikeDevicePage(state: HellobikeUiState, settings: ThemeSetting
             val ride = display.session
             val listState = rememberLazyListState()
             SideEffect { if (displayedStage == stage) topBarListState = listState }
-            LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection).testTag("hellobike-device-page"),
-                state = listState,
-                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 20.dp,
-                    start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            DashboardPullToRefresh(
+                loading = display.loadingDevice || display.locating,
+                onRefresh = {
+                    if (interactive && displayedStage == stage && !display.busy && !display.paymentInFlight &&
+                        ride?.phase != HellobikePhase.Ended && !display.locationPermissionRequired &&
+                        display.locationPermissionRequest == null) model.retryDeviceCheck()
+                },
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp),
+                scrollBehavior = scrollBehavior,
+                readIdentity = feedbackIdentity,
+            ) {
+                LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection).testTag("hellobike-device-page"),
+                    state = listState,
+                    contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp, bottom = padding.calculateBottomPadding() + 20.dp,
+                        start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (!display.restoring && !display.connected) item {
                     InlineLifeLoginNotice(true, { model.connectAccount(false) }, enabled = interactive && displayedStage == stage,
                         text = "登录哈啰，继续扫码骑行", tag = "hellobike-device-login-notice")
@@ -291,16 +303,10 @@ internal fun HellobikeDevicePage(state: HellobikeUiState, settings: ThemeSetting
                         HellobikePhase.Ended -> ""
                     }, "hellobike-usage-notice") }
                 }
-                item(key = "hellobike-device-error-slot") {
-                    if (ride?.phase == HellobikePhase.Ended || display.locationPermissionRequired || display.locationPermissionRequest != null)
+                    item(key = "hellobike-device-error-slot") {
                         AnimatedInlineError(display.error ?: display.paymentFeedback?.detail.takeIf { ride?.dismissible == false && !display.canShowPayment },
                             Modifier.testTag("hellobike-device-error"), preserveMessage = true)
-                    else InlineRetryFeedback(display.error, display.loadingDevice || display.locating,
-                        "重新检查", model::retryDeviceCheck, Modifier.testTag("hellobike-device-error"),
-                        enabled = interactive && displayedStage == stage && !display.busy && !display.paymentInFlight,
-                        actionModifier = Modifier.testTag("hellobike-device-retry"),
-                        identity = model.restorationOwner to (display.selectedSessionId ?: display.scannedBikeNo),
-                        retryFeedback = retryFeedback, showProgress = false)
+                    }
                 }
             }
         }

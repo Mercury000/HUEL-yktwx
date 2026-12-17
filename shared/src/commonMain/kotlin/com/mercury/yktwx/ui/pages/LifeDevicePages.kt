@@ -164,26 +164,40 @@ internal fun LifeDevicePage(state: LifeDevicesUiState, settings: ThemeSettings, 
         val state = rememberWhileShown(displayedStage == stage, state.copy(code = "", paymentLaunch = null))
         val listState = rememberLazyListState()
         SideEffect { if (displayedStage == stage) topBarListState = listState }
-        LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior)
-            .nestedScroll(scrollBehavior.nestedScrollConnection).testTag("life-device-page"),
-            state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp,
-                bottom = padding.calculateBottomPadding() + 20.dp, start = 16.dp, end = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (awaitingAccount) {
-                if (!state.restoring) item {
-                    InlineLifeLoginNotice(true, { model.connectAccount(clearPending = false) }, enabled = stageActive,
-                        text = "登录胖乖生活，继续扫码洗衣", tag = "laundry-device-login-notice")
-                }
-                item { LifeDeviceHero("洗衣设备", "", LifeFeature.Laundry) }
-                item { Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-                        LifeDeviceField("设备编号") { Text(state.scannedSerial.orEmpty(), fontSize = 12.sp) }
-                        Text(if (state.restoring) "正在恢复胖乖生活账号，完成后继续查询设备" else "登录后继续查询设备",
-                            fontSize = 13.sp, color = DashboardPalette.muted)
+        DashboardPullToRefresh(
+            loading = state.loadingDevice || state.laundryBusy,
+            onRefresh = {
+                if (!stageActive || awaitingAccount || state.paymentVisible) return@DashboardPullToRefresh
+                val session = state.laundry
+                if (session == null) model.refreshDevice()
+                else if (session.phase in setOf(LaundryPhase.Running, LaundryPhase.Refunding, LaundryPhase.Ended)) model.retryLaundry()
+            },
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp),
+            scrollBehavior = scrollBehavior,
+            readIdentity = model.restorationOwner to (state.laundry?.sessionId ?: state.scannedSerial ?: state.device?.id),
+        ) {
+            LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior)
+                .nestedScroll(scrollBehavior.nestedScrollConnection).testTag("life-device-page"),
+                state = listState,
+                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp,
+                    bottom = padding.calculateBottomPadding() + 20.dp, start = 16.dp, end = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (awaitingAccount) {
+                    if (!state.restoring) item {
+                        InlineLifeLoginNotice(true, { model.connectAccount(clearPending = false) }, enabled = stageActive,
+                            text = "登录胖乖生活，继续扫码洗衣", tag = "laundry-device-login-notice")
                     }
-                } }
-            } else laundryContent(state, model, stageActive, nowMillis, retryFeedback)
+                    item { LifeDeviceHero("洗衣设备", "", LifeFeature.Laundry) }
+                    item { Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                            LifeDeviceField("设备编号") { Text(state.scannedSerial.orEmpty(), fontSize = 12.sp) }
+                            Text(if (state.restoring) "正在恢复胖乖生活账号，完成后继续查询设备" else "登录后继续查询设备",
+                                fontSize = 13.sp, color = DashboardPalette.muted)
+                        }
+                    } }
+                } else laundryContent(state, model, stageActive, nowMillis, retryFeedback)
+            }
         }
         }
     }

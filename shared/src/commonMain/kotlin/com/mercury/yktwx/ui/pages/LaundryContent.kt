@@ -96,14 +96,8 @@ internal fun LazyListScope.laundryContent(state: LifeDevicesUiState, model: Life
         }
     }
     item(key = "laundry-device-error-slot") {
-        if (session == null || session.phase in setOf(LaundryPhase.Running, LaundryPhase.Refunding, LaundryPhase.Ended)) {
-            InlineRetryFeedback(state.error.takeUnless { state.paymentVisible }, state.loadingDevice || state.laundryBusy,
-                if (session == null) "重新检查" else "刷新状态", { if (session == null) model.refreshDevice() else model.retryLaundry() },
-                Modifier.testTag("laundry-device-error"), enabled = active && !state.paymentVisible,
-                actionModifier = Modifier.testTag("laundry-device-retry"),
-                identity = model.restorationOwner to (session?.sessionId ?: state.scannedSerial ?: state.device?.id),
-                retryFeedback = retryFeedback, showProgress = false)
-        } else AnimatedInlineError(state.error.takeUnless { state.paymentVisible }, preserveMessage = true)
+        AnimatedInlineError(state.error.takeUnless { state.paymentVisible },
+            Modifier.testTag("laundry-device-error"), preserveMessage = true)
     }
 }
 
@@ -337,8 +331,6 @@ internal fun LaundryPaymentSheet(show: Boolean, state: LifeDevicesUiState, model
                 enabled = enabled && !isResult && !busy && !loading && state.paymentLaunch == null,
                 canSubmit = !closed && canPay && method != null && reason == null, error = error ?: reason, preserveError = true,
                 modifier = Modifier.testTag("laundry-pay-submit"), onCancel = model::dismissLaundryPayment)
-            if (quote == null && error != null && !loading && !busy) Button(onClick = model::showLaundryPayment,
-                enabled = enabled && !isResult, modifier = Modifier.fillMaxWidth().testTag("laundry-payment-retry")) { Text("重试") }
         }
     }
 }

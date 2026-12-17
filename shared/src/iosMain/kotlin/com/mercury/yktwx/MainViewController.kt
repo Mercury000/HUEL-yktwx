@@ -198,6 +198,7 @@ private fun IosRootHost(consent: UsageConsent) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
+                    preferences.retry()
                     applyWindowInterfaceStyle(settings.themeMode.value)
                     if (businessAllowed()) startBusiness()
                 }

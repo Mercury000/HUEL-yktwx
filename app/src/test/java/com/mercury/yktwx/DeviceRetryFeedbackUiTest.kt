@@ -118,33 +118,28 @@ class DeviceRetryFeedbackUiTest {
         assertTrue("Action-driven wrapping must animate inside the shared notice", frames.any { it > shortHeight + 1f && it < fullHeight - 1f })
     }
 
-    @Test fun bothWaterProvidersKeepProgressBesideRetryUntilTheDeviceReply() {
+    @Test fun bothWaterProvidersShowErrorWithoutInlineRetryAndClearAfterRefresh() {
         var provider by mutableStateOf(LifeProvider.Panggui)
         var message by mutableStateOf<String?>("暂无法读取设备状态")
         var checking by mutableStateOf(false)
-        var retries = 0
         val settings = themeSettingsFixture(compose.activity.application)
         compose.setContent { AppTheme {
             val state = WaterDeviceUiState(provider, "用水设备", deviceId = "fixture-device", error = message, checking = checking)
-            val retry = WaterDeviceAction("重新检查", !checking) { retries++; message = null; checking = true }
+            val retry = WaterDeviceAction("重新检查", !checking) { message = null; checking = true }
             WaterDevicePage(state, settings, true, retry,
                 WaterDeviceAction("重新扫码", !checking) {}, retry, {}, "以平台记录为准", retryAction = retry)
         } }
         for (target in listOf(LifeProvider.Panggui, LifeProvider.Hui798)) {
             compose.runOnIdle { provider = target; message = "暂无法读取设备状态"; checking = false }
             val tag = if (target == LifeProvider.Panggui) "water" else "hui798"
-            compose.onNodeWithTag("$tag-retry").performScrollTo().performClick()
-            compose.onNodeWithTag(if (target == LifeProvider.Panggui) "life-device-page" else "hui798-device-page")
-                .performScrollToNode(hasTestTag("$tag-retry"))
-            compose.onNodeWithTag("$tag-retry").assertIsNotEnabled()
-            compose.onNodeWithText("正在检查").assertIsDisplayed()
-            compose.onNodeWithTag("$tag-action-progress", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("$tag-retry").assertDoesNotExist()
             compose.onNodeWithText("暂无法读取设备状态").assertIsDisplayed()
+            compose.runOnIdle { message = null; checking = true }
+            compose.onNodeWithTag("$tag-action-progress", useUnmergedTree = true).assertExists()
             compose.runOnIdle { checking = false }
             compose.mainClock.advanceTimeBy(500)
             compose.onNodeWithTag("$tag-device-error").assertDoesNotExist()
         }
-        assertEquals(2, retries)
     }
 
     @Test fun switchingWaterDeviceClearsThePreviousDevicesRetainedRetryFailure() {
@@ -155,20 +150,20 @@ class DeviceRetryFeedbackUiTest {
             val retry = WaterDeviceAction("重新检查", !state.checking) {}
             WaterDevicePage(state, settings, true, retry, retry, retry, {}, "以平台记录为准", retryAction = retry)
         } }
-        compose.onNodeWithTag("water-retry").performScrollTo().assertExists()
+        compose.onNodeWithText("上一设备查询失败").assertIsDisplayed()
+        compose.onNodeWithTag("water-retry").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(deviceId = "fixture-second", error = null, checking = true) }
         compose.mainClock.advanceTimeBy(500); compose.waitForIdle()
         compose.onNodeWithText("上一设备查询失败").assertDoesNotExist()
         compose.onNodeWithTag("water-device-error").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(error = "当前设备查询失败", checking = false) }
-        compose.onNodeWithTag("water-retry").performScrollTo().assertExists()
+        compose.onNodeWithText("当前设备查询失败").assertIsDisplayed()
+        compose.onNodeWithTag("water-retry").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(error = null, checking = true) }
         compose.mainClock.advanceTimeBy(500); compose.waitForIdle()
-        compose.onNodeWithTag("life-device-page").performScrollToNode(hasTestTag("water-retry"))
-        compose.onNodeWithTag("water-retry").assertIsNotEnabled()
-        compose.onNodeWithText("当前设备查询失败").assertIsDisplayed()
+        compose.onNodeWithTag("water-device-error").assertDoesNotExist()
     }
-    @Test fun primaryAndInlineRetryShareFeedbackEvenWhenBothWaterProvidersFailImmediately() {
+    @Test fun primaryActionShowsImmediateFeedbackWithoutInlineRetry() {
         var provider by mutableStateOf(LifeProvider.Panggui)
         var clicks = 0
         val settings = themeSettingsFixture(compose.activity.application)
@@ -186,9 +181,7 @@ class DeviceRetryFeedbackUiTest {
             compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
             compose.onNodeWithTag("$tag-primary-action").assertIsNotEnabled()
             compose.onNodeWithTag("$tag-action-progress", useUnmergedTree = true).assertExists()
-            compose.onNodeWithTag("$tag-retry").performScrollTo().assertIsNotEnabled()
-            compose.onNodeWithText("正在检查").assertExists()
-            compose.onNodeWithTag("$tag-retry").performClick()
+            compose.onNodeWithTag("$tag-retry").assertDoesNotExist()
             compose.mainClock.advanceTimeBy(400); compose.waitForIdle()
             compose.onNodeWithTag("$tag-primary-action").assertIsEnabled()
         }

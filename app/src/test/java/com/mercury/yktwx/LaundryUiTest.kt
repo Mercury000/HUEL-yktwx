@@ -107,9 +107,7 @@ class LaundryUiTest {
         compose.onNodeWithTag("laundry-program-quick", useUnmergedTree = true).assertIsNotEnabled()
         assertEquals(before, compose.onNodeWithTag("laundry-primary-action").fetchSemanticsNode().boundsInRoot)
         repeat(20) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
-        compose.onNodeWithText(message).assertIsDisplayed()
-        compose.onNodeWithTag("laundry-device-retry").assertIsNotEnabled()
-        compose.onNodeWithText("正在检查").assertIsDisplayed()
+        compose.onNodeWithTag("laundry-device-retry").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(loadingDevice = false, error = message) }
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithTag("laundry-primary-action").assertIsEnabled().assertTextContains("重试")
@@ -126,12 +124,11 @@ class LaundryUiTest {
         for ((feature, retryTag) in listOf(LifeFeature.Water to "water-retry", LifeFeature.Laundry to "laundry-device-retry")) {
             compose.runOnIdle { state = state.copy(feature = feature, loadingDevice = false, error = "设备查询失败") }
             compose.mainClock.advanceTimeBy(500); compose.waitForIdle()
-            compose.onNodeWithTag(retryTag).performScrollTo().assertIsEnabled()
+            compose.onNodeWithText("设备查询失败").assertIsDisplayed()
+            compose.onNodeWithTag(retryTag).assertDoesNotExist()
             compose.runOnIdle { state = state.copy(loadingDevice = true, error = null) }
             compose.mainClock.advanceTimeBy(500); compose.waitForIdle()
-            compose.onNodeWithTag(retryTag).performScrollTo().assertIsNotEnabled()
-            compose.onNodeWithText("正在检查").assertIsDisplayed()
-            compose.onNodeWithText("设备查询失败").assertIsDisplayed()
+            compose.onNodeWithTag(retryTag).assertDoesNotExist()
             compose.onNodeWithText("fixture-serial").assertExists()
         }
     }
@@ -196,7 +193,7 @@ class LaundryUiTest {
         compose.runOnIdle { state = state.copy(quoteLoading = false, error = "付款信息读取失败") }
         compose.onNodeWithTag("laundry-payment-loading").assertDoesNotExist()
         compose.onNodeWithText("付款信息读取失败").assertIsDisplayed()
-        compose.onNodeWithTag("laundry-payment-retry").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("laundry-payment-retry").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(error = null,
             laundryQuote = LaundryQuote("device", "quick", "2.50", 25, listOf(LifePayChannel("2", "余额支付", true, false)))) }
         compose.onNodeWithText("¥2.50").assertIsDisplayed()

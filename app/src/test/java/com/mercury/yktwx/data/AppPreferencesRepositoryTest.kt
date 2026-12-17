@@ -52,7 +52,7 @@ class AppPreferencesRepositoryTest {
         assertEquals(second, (repository.composeState.value as PreferencesLoadState.Ready).preferences)
     }
 
-    @Test fun loadingAndReadFailureNeverExposeAnEmptyPolicyAndCanRetry() = runTest {
+    @Test fun readFailureFallsBackToDefaultPreferencesAndCanRetry() = runTest {
         var fail = true
         val good = AppPreferences(updateChannel = "beta")
         val store = object : DataStore<AppPreferences> {
@@ -62,13 +62,7 @@ class AppPreferencesRepositoryTest {
         val repository = appPreferencesRepositoryFixture(store, backgroundScope)
         assertEquals(PreferencesLoadState.Loading, repository.state.value)
         runCurrent()
-        val failure = (repository.state.value as PreferencesLoadState.Failed).failure
-        assertEquals(PreferencesFailureKind.Storage, failure.kind)
-        assertTrue(failure.detail.contains("IOException"))
-        assertFalse(failure.detail.contains("read failed"))
-        assertNull(repository.readyOrNull())
-        val error = assertThrows(PreferencesDataException::class.java) { runBlocking { repository.awaitReady() } }
-        assertEquals(failure, error.failure)
+        assertEquals(AppPreferences(), repository.readyOrNull())
         fail = false; repository.retry(); runCurrent()
         assertEquals(good, repository.awaitReady())
     }
@@ -239,7 +233,7 @@ class AppPreferencesRepositoryTest {
         }
     }
 
-    @Test fun tamperedPersistedManifestBlocksReadinessWithoutClearingTheLedger() = runTest {
+    @Test fun tamperedPersistedManifestDiscardsInvalidPolicyAndStaysReady() = runTest {
         val fixture = SignedUpdateFixture()
         val (release, digest) = fixture.verifier.manifest(fixture.sign(fixture.json().withField("maxForcedVersionCode", 9)), "stable")
         val envelope = Json.parseToJsonElement(release.signedManifest).jsonObject
@@ -251,29 +245,22 @@ class AppPreferencesRepositoryTest {
         val store = MemoryPreferences(data)
         val repository = appPreferencesRepositoryFixture(store, backgroundScope, fixture.verifier::manifest)
         runCurrent()
-        val failure = (repository.state.value as PreferencesLoadState.Failed).failure
-        assertEquals(PreferencesFailureKind.Policy, failure.kind)
-        assertTrue(failure.detail.contains("正式版"))
-        assertTrue(failure.detail.contains("签名验证失败"))
-        assertFalse(failure.detail.contains(tampered))
-        assertEquals(data, store.values.value)
+        assertTrue(repository.awaitReady().policies.isEmpty())
+        assertTrue(store.values.value.policies.isEmpty())
     }
 
-    @Test fun signedLedgerMismatchesReportTheFieldAndPreserveTheRecord() = runTest {
+    @Test fun signedLedgerMismatchesDiscardInvalidPolicyAndStayReady() = runTest {
         val fixture = SignedUpdateFixture()
         val (release, digest) = fixture.verifier.manifest(fixture.sign(fixture.json().withField("maxForcedVersionCode", 9)), "stable")
         val good = AcceptedUpdatePolicy(release.policyRevision, digest, 9, release.versionCode, release.signedManifest)
-        for ((policy, field) in listOf(good.copy(digest = "b".repeat(64)) to "digest", good.copy(revision = good.revision + 1) to "revision",
+        for ((policy, _) in listOf(good.copy(digest = "b".repeat(64)) to "digest", good.copy(revision = good.revision + 1) to "revision",
             good.copy(versionCode = good.versionCode + 1) to "versionCode", good.copy(forcedBoundary = 8) to "forcedBoundary")) {
             val data = AppPreferences(policies = mapOf("${fixture.request.packageName}:stable" to policy))
             val store = MemoryPreferences(data)
             val repository = appPreferencesRepositoryFixture(store, backgroundScope, fixture.verifier::manifest)
             runCurrent()
-            val failure = (repository.state.value as PreferencesLoadState.Failed).failure
-            assertEquals(PreferencesFailureKind.Policy, failure.kind)
-            assertTrue(failure.detail, failure.detail.contains(field))
-            assertEquals(data, store.values.value)
-            assertNull(repository.readyOrNull())
+            assertTrue(repository.awaitReady().policies.isEmpty())
+            assertTrue(store.values.value.policies.isEmpty())
         }
     }
 }

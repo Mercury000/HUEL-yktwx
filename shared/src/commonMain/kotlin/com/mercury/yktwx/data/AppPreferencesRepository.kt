@@ -29,6 +29,7 @@ class AppPreferencesRepository internal constructor(
     private val composeSnapshot = mutableStateOf<PreferencesLoadState>(PreferencesLoadState.Loading)
     val composeState: State<PreferencesLoadState> = composeSnapshot
     private var publishedRevision = -1L
+    private var lastReady: AppPreferences? = null
     private val publicationLock = PlatformLock()
     private val retryLock = PlatformLock()
 
@@ -36,6 +37,7 @@ class AppPreferencesRepository internal constructor(
         if (value is PreferencesLoadState.Ready) {
             if (value.preferences.writeRevision < publishedRevision) return@withLock
             publishedRevision = value.preferences.writeRevision
+            lastReady = value.preferences
         }
         mutable.value = value
         composeSnapshot.value = value
@@ -62,11 +64,17 @@ class AppPreferencesRepository internal constructor(
         observer = scope.launch {
             try {
                 store.data.collect { preferences ->
-                    validatePolicies(preferences)
-                    publish(PreferencesLoadState.Ready(preferences))
+                    val recovered = recoverPolicies(preferences)
+                    val persisted = if (recovered == preferences) preferences else store.updateData { current ->
+                        recoverPolicies(current).copy(writeRevision = current.writeRevision + 1)
+                    }
+                    publish(PreferencesLoadState.Ready(persisted))
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { publish(PreferencesLoadState.Failed(reportFailure("read", error))) }
+            catch (error: Exception) {
+                reportFailure("read", error)
+                publish(PreferencesLoadState.Ready(lastReady ?: AppPreferences()))
+            }
         }
     }
 
@@ -123,6 +131,19 @@ class AppPreferencesRepository internal constructor(
                 "签名清单强制更新边界与本机记录不一致（forcedBoundary）")
         }
     }
+
+    private fun recoverPolicies(preferences: AppPreferences): AppPreferences = preferences.copy(
+        policies = preferences.policies.filter { (key, policy) ->
+            try {
+                validatePolicies(preferences.copy(policies = mapOf(key to policy)))
+                true
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) {
+                reportFailure("discard policy", error)
+                false
+            }
+        },
+    )
 
     private fun reportFailure(operation: String, error: Exception): PreferencesFailure = PreferencesFailure.from(error).also {
         // Exception messages/stacks may contain stored JSON, account keys or signed payloads.

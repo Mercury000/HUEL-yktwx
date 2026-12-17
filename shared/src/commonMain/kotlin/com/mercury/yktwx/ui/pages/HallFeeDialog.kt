@@ -1,7 +1,6 @@
 package com.mercury.yktwx.ui.pages
 
 import com.mercury.yktwx.ui.appIsDarkTheme
-import com.mercury.yktwx.ui.components.AppTextButton as TextButton
 import com.mercury.yktwx.ui.components.AppButton as Button
 import com.mercury.yktwx.ui.components.AppOverlayDialog as OverlayDialog
 import androidx.compose.foundation.layout.*
@@ -144,7 +143,6 @@ internal fun HallFeeDialog(state: FeeUiState, visible: Boolean, project: FeeProj
                             HallFeeTargetPlaceholder()
                         } else if (config == null) {
                             AnimatedInlineError(form.error)
-                            if (form.error != null) TextButton("重试", onRetry, enabled = active)
                         } else {
                             val targetEnabled = active && !state.loading && !state.selecting && !state.roomBusy &&
                                 state.roomDialog == null && state.switchingProject == null && state.switchingMeterKind == null
@@ -189,13 +187,12 @@ internal fun HallFeeDialog(state: FeeUiState, visible: Boolean, project: FeeProj
                     if (config != null) PaymentAmountForm(config.amountRules, draft.amount, { change(draft.copy(amount = it)) },
                         codes.map { if (it == "TSM") "微信" else "一卡通" }, codes.indexOf(draft.methodCode).coerceAtLeast(0),
                         { change(draft.copy(methodCode = codes[it])) }, form.loading || form.selecting || form.roomBusy,
-                        active && ready && draft.targetSelected && !state.preview, form.error, { onCreate(it, draft.methodCode) }, onRetry,
+                        active && ready && draft.targetSelected && !state.preview, form.error, { onCreate(it, draft.methodCode) },
                         enabled = active, onInputEdited = onInputEdited,
                         submitting = state.loading && state.order != null &&
                             state.resultPhase == RechargePhase.Creating)
                     else {
                         AnimatedInlineError(form.error)
-                        if (form.error != null) TextButton("重试", onRetry, enabled = active)
                     }
                 }
             }

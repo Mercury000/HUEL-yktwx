@@ -102,12 +102,21 @@ internal fun WaterDevicePage(state: WaterDeviceUiState, settings: ThemeSettings,
             val stageActive = active && display.phase.pageStage == state.phase.pageStage
             val listState = rememberLazyListState()
             SideEffect { if (display.phase.pageStage == state.phase.pageStage) topBarListState = listState }
-            LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection)
-                .testTag(if (display.provider == LifeProvider.Panggui) "life-device-page" else "hui798-device-page"),
-                state = listState,
-                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp,
-                    bottom = padding.calculateBottomPadding() + 20.dp, start = 16.dp, end = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val pullAction = retryAction ?: refreshAction
+            DashboardPullToRefresh(
+                loading = display.checking,
+                onRefresh = { if (stageActive && pullAction.enabled) pullAction.onClick() },
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp),
+                scrollBehavior = scrollBehavior,
+                readIdentity = feedbackIdentity,
+            ) {
+                LazyColumn(Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .testTag(if (display.provider == LifeProvider.Panggui) "life-device-page" else "hui798-device-page"),
+                    state = listState,
+                    contentPadding = PaddingValues(top = padding.calculateTopPadding() + 16.dp,
+                        bottom = padding.calculateBottomPadding() + 20.dp, start = 16.dp, end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (loginAction != null) item {
                     InlineLifeLoginNotice(true, loginAction.onClick, enabled = stageActive && loginAction.enabled,
                         text = "登录${display.providerName}，继续扫码${display.action}", tag = "${display.tag}-device-login-notice")
@@ -132,12 +141,9 @@ internal fun WaterDevicePage(state: WaterDeviceUiState, settings: ThemeSettings,
                             item { WaterUsageNotice(display) }
                     }
                 }
-                item(key = "${display.tag}-device-error-slot") {
-                    if (retryAction != null) InlineRetryFeedback(display.error, display.checking, retryAction.label, retryAction.onClick,
-                        Modifier.testTag("${display.tag}-device-error"), enabled = stageActive && retryAction.enabled,
-                        actionModifier = Modifier.testTag("${display.tag}-retry"), identity = feedbackIdentity,
-                        retryFeedback = retryFeedback, showProgress = false)
-                    else AnimatedInlineError(display.error, preserveMessage = true)
+                    item(key = "${display.tag}-device-error-slot") {
+                        AnimatedInlineError(display.error, Modifier.testTag("${display.tag}-device-error"), preserveMessage = true)
+                    }
                 }
             }
         }

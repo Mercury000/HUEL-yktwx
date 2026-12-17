@@ -75,7 +75,6 @@ import okio.BufferedSource
     override fun toString() = "AppPreferences(schemaVersion=$schemaVersion)"
 }
 
-/** Corruption remains a read failure; forced policy must never be replaced with empty defaults. */
 internal object AppPreferencesSerializer : OkioSerializer<AppPreferences> {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     override val defaultValue = AppPreferences()

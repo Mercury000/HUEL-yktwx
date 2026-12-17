@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
         businessStarted = false
         feeViewModel.onBackground(); rechargeViewModel.onBackground(); viewModel.onBackground()
     }
-    override fun onStart() { super.onStart(); if (businessAllowed()) startBusiness() }
+    override fun onStart() { super.onStart(); preferences.retry(); if (businessAllowed()) startBusiness() }
     override fun onResume() {
         super.onResume()
         analytics.resume(platformContext, consent.accepted, preview)

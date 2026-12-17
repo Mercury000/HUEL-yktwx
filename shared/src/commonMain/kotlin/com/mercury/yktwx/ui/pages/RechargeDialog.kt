@@ -1,6 +1,5 @@
 package com.mercury.yktwx.ui.pages
 
-import com.mercury.yktwx.ui.components.AppTextButton as TextButton
 import androidx.compose.foundation.layout.*
 import com.mercury.yktwx.data.FormField
 import androidx.compose.runtime.*
@@ -72,7 +71,6 @@ internal fun RechargeDialog(
                     submitting = state.pending != null && state.phase == RechargePhase.Creating)
             } else if (!loading && error != null) {
                 com.mercury.yktwx.ui.components.AnimatedInlineError(error)
-                if (onRetry != null) TextButton("重试", onRetry, enabled = enabled)
             }
             }
         }

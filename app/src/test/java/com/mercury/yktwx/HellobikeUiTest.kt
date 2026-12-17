@@ -323,13 +323,11 @@ class HellobikeUiTest {
             HellobikeDevicePage(state, settings, bike, true, {}, {}, elapsedMillis = { 50_000L })
         } }
         compose.runOnIdle { bike.initialize(false); bike.environment(true); bike.openDevice(fixtureBikeSession.bikeNo) }
-        compose.onNodeWithTag("hellobike-device-retry").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { fail = false }
-        compose.onNodeWithTag("hellobike-device-retry").performClick()
-        compose.onNodeWithTag("hellobike-device-retry").assertIsNotEnabled()
-        compose.onNodeWithText("正在检查").assertIsDisplayed()
-        compose.onNodeWithTag("hellobike-action-progress", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("暂无法检查车辆，请稍后重试").assertIsDisplayed()
+        compose.onNodeWithTag("hellobike-device-retry").assertDoesNotExist()
+        compose.runOnIdle { fail = false }
+        compose.onNodeWithTag("hellobike-primary-action").performClick()
+        compose.onNodeWithTag("hellobike-action-progress", useUnmergedTree = true).assertExists()
         compose.runOnIdle { reply.complete(Unit) }
         compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithTag("hellobike-device-error").assertDoesNotExist()

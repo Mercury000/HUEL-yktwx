@@ -202,9 +202,6 @@ internal fun HellobikeAccountContent(modifier: Modifier, padding: PaddingValues,
                                             else -> Unit
                                         }
                                         shown.ordinaryError?.let { Box(Modifier.padding(horizontal = 16.dp)) { AccountNotice(it) } }
-                                        if (shown.ordinaryError != null) Box(Modifier.padding(horizontal = 28.dp)) {
-                                            DashboardLink("重试", { model.cards.expandOrdinary(true) }, enabled = enabled && current && display.ordinaryExpanded && connected, arrow = false)
-                                        }
                                     }
                                 }
                             }

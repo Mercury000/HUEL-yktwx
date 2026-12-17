@@ -3,6 +3,7 @@ package com.mercury.yktwx.di
 import androidx.compose.runtime.Composable
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -34,6 +35,7 @@ import kotlin.reflect.KClass
 internal fun createPreferencesStore(context: PlatformContext, scope: CoroutineScope): DataStore<AppPreferences> {
     val dirs = createAppDirectories(context)
     return DataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { AppPreferences() },
         storage = OkioStorage(
             fileSystem = dirs.fileSystem,
             serializer = AppPreferencesSerializer,

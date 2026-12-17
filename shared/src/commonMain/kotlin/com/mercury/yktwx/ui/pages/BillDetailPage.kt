@@ -2,7 +2,6 @@ package com.mercury.yktwx.ui.pages
 
 import com.mercury.yktwx.ui.components.AppBackIcon
 import com.mercury.yktwx.ui.components.AppCard as Card
-import com.mercury.yktwx.ui.components.AppButton as Button
 import com.mercury.yktwx.ui.components.AppIconButton as IconButton
 import com.mercury.yktwx.ui.components.AppTopAppBar as TopAppBar
 import androidx.compose.foundation.background
@@ -47,28 +46,34 @@ fun BillDetailPage(record: BillRecord?, settings: ThemeSettings, loading: Boolea
             }
         }) { padding ->
             BarBackdropContent(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 16.dp,
-                        bottom = padding.calculateBottomPadding() + 28.dp,
-                        start = 16.dp,
-                        end = 16.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                DashboardPullToRefresh(
+                    loading = loading,
+                    onRefresh = onRetry,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp),
+                    scrollBehavior = scrollBehavior,
                 ) {
-                    if (record == null) {
-                        item {
-                            if (loading) Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                            else if (error != null) InlineErrorGroup(error, 12.dp) {
-                                Button(onRetry, Modifier.fillMaxWidth()) { Text("重新加载") }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().topBarOverscroll(scrollBehavior).nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = PaddingValues(
+                            top = padding.calculateTopPadding() + 16.dp,
+                            bottom = padding.calculateBottomPadding() + 28.dp,
+                            start = 16.dp,
+                            end = 16.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (record == null) {
+                            item {
+                                if (loading) Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                                else if (error != null) AnimatedInlineError(error)
+                                else BillEmptyCard("未找到账单", "这笔记录可能已更新，请返回账单列表查看。")
                             }
-                            else BillEmptyCard("未找到账单", "这笔记录可能已更新，请返回账单列表查看。")
+                        } else {
+                            item { DetailHeader(record) }
+                            item { DetailInfo(record) }
                         }
-                    } else {
-                        item { DetailHeader(record) }
-                        item { DetailInfo(record) }
                     }
                 }
             }
